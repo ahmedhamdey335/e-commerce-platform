@@ -13,9 +13,7 @@ class ResetPasswordNotification extends Notification
     /**
      * Accept the plain token from the controller.
      */
-    public function __construct(protected string $token)
-    {
-    }
+    public function __construct(protected string $token) {}
 
     /**
      * Send this notification via email only.
@@ -34,14 +32,14 @@ class ResetPasswordNotification extends Notification
         // Build the reset link using frontend URL from config,
         // plain token, and user's email from the notifiable
         $resetLink = config('app.frontend_url')
-            . '/reset-password?token='
-            . $this->token
-            . '&email='
-            . urlencode($notifiable->email);
+            .'/reset-password?token='
+            .$this->token
+            .'&email='
+            .urlencode($notifiable->email);
 
         return (new MailMessage)
             ->subject('Reset Your Password')
-            ->greeting('Hello ' . $notifiable->name . '!')
+            ->greeting('Hello '.$notifiable->name.'!')
             ->line('You are receiving this email because we received a password reset request for your account.')
             ->action('Reset Password', $resetLink)
             ->line('This link will expire in 60 minutes.')

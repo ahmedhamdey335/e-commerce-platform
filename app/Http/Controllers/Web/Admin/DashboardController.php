@@ -7,57 +7,59 @@ use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
     public function index()
     {
-        $totalUsers = User::count();
-        $totalProducts = Product::count();
-        $totalOrders = Order::count();
-        $totalRevenue = Order::where('status', '!=', 'cancelled')->sum('total_price');
+        $roleCounts = User::selectRaw('role, COUNT(*) as count')
+            ->groupBy('role')
+            ->pluck('count', 'role');
 
-        $recentOrders = Order::with('user')
-            ->orderBy('created_at', 'desc')
-            ->take(5)
+        $totalUsers = (int) $roleCounts->sum();
+        $customerCount = (int) ($roleCounts['customer'] ?? 0);
+        $sellerCount = (int) ($roleCounts['seller'] ?? 0);
+        $adminCount = (int) ($roleCounts['admin'] ?? 0);
+
+        $productStats = Product::selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN stock <= 5 THEN 1 ELSE 0 END) as low_stock')
+            ->first();
+
+        $totalProducts = (int) ($productStats->total ?? 0);
+        $lowStockProducts = (int) ($productStats->low_stock ?? 0);
+
+        $orderStatusCounts = Order::selectRaw('status, COUNT(*) as count')
+            ->groupBy('status')
+            ->pluck('count', 'status');
+
+        $totalOrders = (int) $orderStatusCounts->sum();
+        $pendingOrders = (int) ($orderStatusCounts['pending'] ?? 0);
+        $totalRevenue = round((float) Order::where('status', '!=', 'cancelled')->sum('total_price'), 2);
+
+        $topCategories = Category::withCount('products')
+            ->orderByDesc('products_count')
+            ->orderBy('name')
+            ->take(6)
             ->get();
 
-        return view('admin.dashboard', compact('totalUsers', 'totalProducts', 'totalOrders', 'totalRevenue', 'recentOrders'));
-    }
+        $recentOrders = Order::with('user')
+            ->orderByDesc('created_at')
+            ->take(6)
+            ->get();
 
-    public function products(Request $request)
-    {
-        $products = Product::with(['categories', 'seller'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(12);
-
-        return view('admin.products', compact('products'));
-    }
-
-    public function categories(Request $request)
-    {
-        $categories = Category::withCount('products')
-            ->orderBy('name')
-            ->paginate(12);
-
-        return view('admin.categories', compact('categories'));
-    }
-
-    public function orders(Request $request)
-    {
-        $orders = Order::with(['user', 'items.product'])
-            ->orderBy('created_at', 'desc')
-            ->paginate(12);
-
-        return view('admin.orders', compact('orders'));
-    }
-
-    public function users(Request $request)
-    {
-        $users = User::orderBy('created_at', 'desc')
-            ->paginate(12);
-
-        return view('admin.users', compact('users'));
+        return view('admin.dashboard', compact(
+            'totalUsers',
+            'customerCount',
+            'sellerCount',
+            'adminCount',
+            'totalProducts',
+            'lowStockProducts',
+            'totalOrders',
+            'pendingOrders',
+            'totalRevenue',
+            'orderStatusCounts',
+            'topCategories',
+            'recentOrders'
+        ));
     }
 }

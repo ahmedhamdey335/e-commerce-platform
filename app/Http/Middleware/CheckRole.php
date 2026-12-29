@@ -15,9 +15,13 @@ class CheckRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        if (!$request->user()) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Unauthenticated.'], 401);
+        if (! $request->user()) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Unauthenticated.',
+                    'errors' => null,
+                ], 401);
             }
 
             // Preserve intended URL for web users so Laravel can redirect after login
@@ -28,15 +32,19 @@ class CheckRole
         $allowedRoles = array_map('strtolower', $roles);
         $userRole = strtolower($request->user()->role ?? '');
 
-        if (!in_array($userRole, $allowedRoles, true)) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'You do not have permission.'], 403);
+        if (! in_array($userRole, $allowedRoles, true)) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'You do not have permission.',
+                    'errors' => null,
+                ], 403);
             }
 
             // Prefer redirecting back with a user-friendly flash message for web requests.
             // If no referer is available, send the user to the home page.
             $redirect = redirect()->back();
-            if (!$request->headers->has('referer')) {
+            if (! $request->headers->has('referer')) {
                 $redirect = redirect()->route('home');
             }
 

@@ -23,11 +23,11 @@ class UpdateCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' =>[
+            'name' => [
                 'sometimes',
                 'string',
                 'max:255',
-                Rule::unique('categories', 'name')->ignore($this->category)
+                Rule::unique('categories', 'name')->ignore($this->category),
             ],
             'description' => 'nullable|string',
         ];

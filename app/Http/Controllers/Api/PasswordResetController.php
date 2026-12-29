@@ -7,10 +7,10 @@ use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\User;
 use App\Notifications\ResetPasswordNotification;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class PasswordResetController extends Controller
@@ -29,10 +29,11 @@ class PasswordResetController extends Controller
         $validated = $request->validated();
 
         // Rate limit: 1 attempt per minute per email
-        $key = 'forgot-password:' . $validated['email'];
+        $key = 'forgot-password:'.$validated['email'];
 
         if (RateLimiter::tooManyAttempts($key, 1)) {
             $seconds = RateLimiter::availableIn($key);
+
             return $this->error("Please wait {$seconds} seconds before requesting another reset link.", 429);
         }
 
@@ -76,7 +77,7 @@ class PasswordResetController extends Controller
             ->first();
 
         // Check token exists
-        if (!$record) {
+        if (! $record) {
             return $this->error('Invalid reset token', 400);
         }
 
@@ -85,11 +86,12 @@ class PasswordResetController extends Controller
             DB::table('password_reset_tokens')
                 ->where('email', $validated['email'])
                 ->delete();
+
             return $this->error('Reset token has expired', 400);
         }
 
         // Verify token
-        if (!Hash::check($validated['token'], $record->token)) {
+        if (! Hash::check($validated['token'], $record->token)) {
             return $this->error('Invalid reset token', 400);
         }
 

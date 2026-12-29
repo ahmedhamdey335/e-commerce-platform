@@ -2,11 +2,10 @@
 
 namespace Tests\Feature;
 
-use Tests\TestCase;
-use App\Models\User;
 use App\Models\Product;
-use App\Models\Category;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
 
 class ProductTest extends TestCase
 {
@@ -33,7 +32,7 @@ class ProductTest extends TestCase
     {
         $product = Product::factory()->create();
 
-        $response = $this->getJson('/api/products/' . $product->id);
+        $response = $this->getJson('/api/products/'.$product->id);
 
         $response->assertStatus(200)
             ->assertJsonStructure([
@@ -111,7 +110,7 @@ class ProductTest extends TestCase
         $seller = User::factory()->create(['role' => 'seller']);
         $product = Product::factory()->create(['user_id' => $seller->id]);
 
-        $response = $this->actingAs($seller)->putJson('/api/products/' . $product->id, [
+        $response = $this->actingAs($seller)->putJson('/api/products/'.$product->id, [
             'name' => 'Updated Product',
             'price' => 199.99,
             'stock' => 20,
@@ -127,7 +126,7 @@ class ProductTest extends TestCase
         $seller2 = User::factory()->create(['role' => 'seller']);
         $product = Product::factory()->create(['user_id' => $seller1->id]);
 
-        $response = $this->actingAs($seller2)->putJson('/api/products/' . $product->id, [
+        $response = $this->actingAs($seller2)->putJson('/api/products/'.$product->id, [
             'name' => 'Hacked Product',
         ]);
 
@@ -139,7 +138,7 @@ class ProductTest extends TestCase
         $seller = User::factory()->create(['role' => 'seller']);
         $product = Product::factory()->create(['user_id' => $seller->id]);
 
-        $response = $this->actingAs($seller)->deleteJson('/api/products/' . $product->id);
+        $response = $this->actingAs($seller)->deleteJson('/api/products/'.$product->id);
 
         $response->assertStatus(204);
     }
@@ -150,7 +149,7 @@ class ProductTest extends TestCase
         $seller2 = User::factory()->create(['role' => 'seller']);
         $product = Product::factory()->create(['user_id' => $seller1->id]);
 
-        $response = $this->actingAs($seller2)->deleteJson('/api/products/' . $product->id);
+        $response = $this->actingAs($seller2)->deleteJson('/api/products/'.$product->id);
 
         $response->assertStatus(403);
     }
@@ -176,7 +175,7 @@ class ProductTest extends TestCase
         $seller = User::factory()->create(['role' => 'seller']);
         $product = Product::factory()->create(['user_id' => $seller->id]);
 
-        $response = $this->actingAs($admin)->putJson('/api/products/' . $product->id, [
+        $response = $this->actingAs($admin)->putJson('/api/products/'.$product->id, [
             'name' => 'Admin Updated Product',
         ]);
 
@@ -189,7 +188,7 @@ class ProductTest extends TestCase
         $seller = User::factory()->create(['role' => 'seller']);
         $product = Product::factory()->create(['user_id' => $seller->id]);
 
-        $response = $this->actingAs($admin)->deleteJson('/api/products/' . $product->id);
+        $response = $this->actingAs($admin)->deleteJson('/api/products/'.$product->id);
 
         $response->assertStatus(204);
     }

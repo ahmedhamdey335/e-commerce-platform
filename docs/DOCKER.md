@@ -14,7 +14,7 @@ Compose layout matches the dental stack pattern: **nginx** reverse proxy, **app*
 | redis | `redis:7-alpine` | 6380 |
 | mailhog | `mailhog/mailhog` | 1026 (SMTP), 8026 (UI) |
 | phpmyadmin | `phpmyadmin:latest` | 8081 |
-| node | `node:22-bookworm-slim` | 5173 (`--profile frontend`) |
+| node | `node:22-bookworm-slim` | 5173 |
 
 Ports are offset so this stack can run alongside the dental project on the same machine.
 
@@ -39,9 +39,9 @@ docker compose exec app php artisan storage:link
 
 ## Frontend (Vite)
 
-```bash
-docker compose --profile frontend up -d node
-```
+The Node/Vite service starts with `docker compose up -d` and serves the
+development assets on port 5173. Stop it separately when you don't need it:
+`docker compose stop node`.
 
 ## Layout
 

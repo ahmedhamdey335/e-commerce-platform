@@ -2,13 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Category;
 use App\Http\Controllers\Controller;
-use Illuminate\Support\Str;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Http\Resources\CategoryResource;
-use Illuminate\Http\Request;
+use App\Models\Category;
 
 /**
  * @group Categories
@@ -37,8 +35,9 @@ class CategoryController extends Controller
     public function store(StoreCategoryRequest $request)
     {
         $validatedData = $request->validated();
-        $validatedData['slug'] = Str::slug($validatedData['name']);
+        $validatedData['slug'] = Category::uniqueSlug($validatedData['name']);
         $category = Category::create($validatedData);
+
         return $this->success(new CategoryResource($category), 'Category created successfully', 201);
     }
 
@@ -51,7 +50,7 @@ class CategoryController extends Controller
      */
     public function show(Category $category)
     {
-        return $this->success(new CategoryResource($category->load('products')));
+        return $this->success(new CategoryResource($category->load('products.categories')));
     }
 
     /**
@@ -62,11 +61,12 @@ class CategoryController extends Controller
     public function update(UpdateCategoryRequest $request, Category $category)
     {
         $validatedData = $request->validated();
-        
+
         if (isset($validatedData['name'])) {
-            $validatedData['slug'] = Str::slug($validatedData['name']);
+            $validatedData['slug'] = Category::uniqueSlug($validatedData['name'], $category->id);
         }
         $category->update($validatedData);
+
         return $this->success(new CategoryResource($category), 'Category updated successfully');
     }
 
@@ -78,6 +78,7 @@ class CategoryController extends Controller
     public function destroy(Category $category)
     {
         $category->delete();
+
         return $this->success(null, 'Category deleted successfully', 204);
     }
 }

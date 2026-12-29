@@ -20,8 +20,8 @@ class SellerOrderResource extends JsonResource
             'ordered_at' => $this->created_at,
             'seller_items' => $this->whenLoaded('items', function () use ($request) {
                 return $this->items
-                    ->filter(fn($item) => $item->product?->user_id === $request->user()->id)
-                    ->map(fn($item) => [
+                    ->filter(fn ($item) => $item->product?->user_id === $request->user()->id)
+                    ->map(fn ($item) => [
                         'product_name' => $item->product->name,
                         'quantity' => $item->quantity,
                         'price' => number_format($item->price / 100, 2),

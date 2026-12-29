@@ -14,12 +14,12 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('slug')->unique(); // For SEO-friendly URLs 
+            $table->string('slug')->unique(); // For SEO-friendly URLs
             $table->text('description')->nullable();
 
-            //Store price as an integer (cents) to avoid floating-point errors.
+            // Store price as an integer (cents) to avoid floating-point errors.
             // 1000 = $10.00
-            $table->integer('price'); 
+            $table->integer('price');
 
             $table->integer('stock')->default(0);
             $table->timestamps();

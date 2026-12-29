@@ -4,6 +4,12 @@
     </div>
 @endif
 
+@if(session('status'))
+    <div class="mb-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <x-alert type="info" :message="session('status')" />
+    </div>
+@endif
+
 @if(session('error'))
     <div class="mb-4 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <x-alert type="error" :message="session('error')" />

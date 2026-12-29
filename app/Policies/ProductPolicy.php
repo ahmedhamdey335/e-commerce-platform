@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Product;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class ProductPolicy
 {
@@ -41,7 +40,7 @@ class ProductPolicy
     public function update(User $user, Product $product): bool
     {
         return $user->isAdmin() ||
-            ($user ->isSeller() && $user->id === $product->user_id);
+            ($user->isSeller() && $user->id === $product->user_id);
     }
 
     /**
@@ -51,7 +50,7 @@ class ProductPolicy
     public function delete(User $user, Product $product): bool
     {
         return $user->isAdmin() ||
-            ($user ->isSeller() && $user->id === $product->user_id);
+            ($user->isSeller() && $user->id === $product->user_id);
     }
 
     /**

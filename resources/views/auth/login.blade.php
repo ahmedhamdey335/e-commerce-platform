@@ -11,91 +11,77 @@
         'admin' => 'Admin sign in',
     ];
     $subtitleMap = [
-        'customer' => 'Please enter your details to sign in.',
-        'seller' => 'Access your seller dashboard and manage your listings.',
-        'admin' => 'Sign in to the admin control room and manage the marketplace.',
+        'customer' => 'Sign in to manage your cart, saved addresses, and orders.',
+        'seller' => 'Access SellerHub to manage listings and customer fulfillment.',
+        'admin' => 'Sign in to the Admin Control Room to govern the marketplace.',
     ];
 @endphp
 
-<div class="min-h-[calc(100vh-140px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-    <div class="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl shadow-gray-200/50 dark:shadow-none border border-gray-100 dark:border-gray-700 p-8">
+<div class="min-h-[calc(100vh-180px)] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full bg-white dark:bg-gray-900 rounded-2xl shadow-xl shadow-gray-200/50 dark:shadow-none border border-gray-200 dark:border-gray-800 p-8">
         <div class="text-center mb-8">
-            <h2 class="text-3xl font-bold text-gray-900 dark:text-white mb-2">{{ $titleMap[$loginType] }}</h2>
-            <p class="text-gray-500 dark:text-gray-400">{{ $subtitleMap[$loginType] }}</p>
+            <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white mb-2">{{ $titleMap[$loginType] }}</h1>
+            <p class="text-sm text-gray-600 dark:text-gray-400">{{ $subtitleMap[$loginType] }}</p>
         </div>
 
-        <form method="POST" action="{{ route('login.store') }}" class="space-y-6">
+        <form method="POST" action="{{ route('login.store') }}" class="space-y-5">
             @csrf
             <input type="hidden" name="login_type" value="{{ $loginType }}">
 
-            <!-- Email Address -->
             <div>
                 <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email address</label>
-                <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"
-                       class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
+                <input id="email" type="email" name="email" value="{{ is_string(old('email')) ? old('email') : '' }}" required autofocus autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next"
+                       @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
+                       class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                 @error('email')
-                    <p class="mt-1 text-sm text-rose-500">{{ $message }}</p>
+                    <p id="email-error" class="mt-1 text-sm text-rose-600 dark:text-rose-400">{{ $message }}</p>
                 @enderror
             </div>
 
-            <!-- Password -->
             <div>
-                <div class="flex items-center justify-between mb-1">
-                    <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Password</label>
-                </div>
+                <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Password</label>
                 <div class="relative">
-                    <input id="password" type="password" name="password" required autocomplete="current-password"
-                           class="w-full pr-20 px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all">
-                    <button id="toggle-password" type="button" class="absolute inset-y-0 right-2 flex items-center rounded-lg px-3 text-sm font-semibold text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-200 focus:outline-none">
+                    <input id="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="done"
+                           @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
+                           class="w-full pr-20 px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+                    <button type="button" data-password-toggle aria-controls="password" aria-pressed="false"
+                            class="absolute inset-y-1 right-1.5 px-3 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-gray-700 transition-colors">
                         Show
                     </button>
                 </div>
                 @error('password')
-                    <p class="mt-1 text-sm text-rose-500">{{ $message }}</p>
+                    <p id="password-error" class="mt-1 text-sm text-rose-600 dark:text-rose-400">{{ $message }}</p>
                 @enderror
             </div>
 
-            <!-- Remember Me -->
-            <div class="flex items-center">
-                <input id="remember_me" type="checkbox" name="remember" class="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700 dark:focus:ring-indigo-600">
-                <label for="remember_me" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Remember me</label>
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <input id="remember_me" type="checkbox" name="remember" class="w-4 h-4 rounded">
+                    <label for="remember_me" class="text-sm text-gray-700 dark:text-gray-300">Keep me signed in</label>
+                </div>
+                <a href="{{ route('password.request') }}" class="text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                    Forgot password?
+                </a>
             </div>
 
-            <x-ui.button type="submit" class="w-full justify-center">Sign in</x-ui.button>
+            <x-ui.button type="submit" class="w-full justify-center py-3 rounded-xl">Sign in</x-ui.button>
         </form>
 
-        <p class="mt-8 text-center text-sm text-gray-600 dark:text-gray-400">
+        <p class="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
             Don't have an account?
-            <a href="{{ route('register') }}" class="font-medium text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Sign up</a>
+            <a href="{{ route('register') }}" class="font-semibold text-indigo-600 hover:underline dark:text-indigo-400">Create account</a>
         </p>
 
-        @if($loginType === 'customer')
-            <div class="mt-6 rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-4 text-sm text-gray-600 dark:text-gray-300">
-                <p class="font-medium text-gray-900 dark:text-white mb-2">Need a different portal?</p>
-                <div class="space-y-2">
-                    <a href="{{ route('seller.login') }}" class="block text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Seller login</a>
-                    <a href="{{ route('admin.login') }}" class="block text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Admin login</a>
-                </div>
+        <div class="mt-6 rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-800/50 p-4 text-sm">
+            <p class="font-semibold text-gray-900 dark:text-white mb-2">Switch sign-in portal</p>
+            <div class="flex flex-wrap gap-3 text-xs font-semibold">
+                <a href="{{ route('login') }}" class="text-indigo-600 dark:text-indigo-400 hover:underline">Customer</a>
+                <span aria-hidden="true" class="text-gray-400">&bull;</span>
+                <a href="{{ route('seller.login') }}" class="text-teal-600 dark:text-teal-400 hover:underline">Seller Portal</a>
+                <span aria-hidden="true" class="text-gray-400">&bull;</span>
+                <a href="{{ route('admin.login') }}" class="text-purple-600 dark:text-purple-400 hover:underline">Admin Control Room</a>
             </div>
-        @endif
+        </div>
     </div>
 </div>
-
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const passwordInput = document.getElementById('password');
-        const toggleButton = document.getElementById('toggle-password');
-
-        if (!passwordInput || !toggleButton) {
-            return;
-        }
-
-        toggleButton.addEventListener('click', function (event) {
-            event.preventDefault();
-            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-            passwordInput.setAttribute('type', type);
-            toggleButton.textContent = type === 'password' ? 'Show' : 'Hide';
-        });
-    });
-</script>
 @endsection

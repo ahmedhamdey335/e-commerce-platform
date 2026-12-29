@@ -1,31 +1,30 @@
 <?php
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+
+use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
-use App\Http\Controllers\Api\CartController;
-use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\ProductController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
 
-                // ---Public Routes---
+// ---Public Routes---
 // Auth Routes
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth');
 
 // Password Reset Routes
-Route::post('/forgot-password', [PasswordResetController::class, 'forgotPassword']);
-Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']);
+Route::post('/forgot-password', [PasswordResetController::class, 'forgotPassword'])->middleware('throttle:auth');
+Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('throttle:auth');
 
 // Browse Products & Categories
-Route::get('/products', [ProductController::class,'index']);
-Route::get('/products/{product}', [ProductController::class,'show']);
+Route::get('/products', [ProductController::class, 'index']);
+Route::get('/products/{product}', [ProductController::class, 'show']);
 Route::get('/categories', [CategoryController::class, 'index']);
-Route::get('/categories/{category}', [CategoryController::class,'show']);
+Route::get('/categories/{category}', [CategoryController::class, 'show']);
 Route::get('/search', [ProductController::class, 'search']);
-
-
 
 // ---Authenticated Routes---
 Route::middleware('auth:sanctum')->group(function () {
@@ -45,7 +44,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cart', [CartController::class, 'index']);
         Route::post('/cart', [CartController::class, 'store']);
         Route::delete('/cart/{cartItem}', [CartController::class, 'destroy']);
-    
+
         // Checkout & orders
         Route::post('/checkout', [OrderController::class, 'checkout']);
 
@@ -65,7 +64,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/products/{product}', [ProductController::class, 'destroy']);
     });
 
-    // ADMIN ROUTES 
+    // ADMIN ROUTES
     Route::middleware('role:admin')->group(function () {
         // Category management routes (Admin)
         Route::post('/categories', [CategoryController::class, 'store']);

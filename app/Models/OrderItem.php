@@ -13,6 +13,24 @@ class OrderItem extends Model
         'price',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'quantity' => 'integer',
+            'price' => 'integer',
+        ];
+    }
+
+    public function getPriceInDollarsAttribute(): float
+    {
+        return $this->price / 100;
+    }
+
+    public function getLineTotalInDollarsAttribute(): float
+    {
+        return ($this->price * $this->quantity) / 100;
+    }
+
     public function product()
     {
         return $this->belongsTo(Product::class);

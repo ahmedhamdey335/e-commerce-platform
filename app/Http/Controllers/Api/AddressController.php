@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Address;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAddressRequest;
 use App\Http\Requests\UpdateAddressRequest;
 use App\Http\Resources\AddressResource;
+use App\Models\Address;
 use Illuminate\Http\Request;
 
 /**
@@ -25,7 +25,7 @@ class AddressController extends Controller
     {
         return $this->success(AddressResource::collection($request->user()->addresses));
     }
-    
+
     /**
      * Create address
      *
@@ -43,22 +43,25 @@ class AddressController extends Controller
      *
      * Updates an existing address owned by the authenticated customer. Requires customer role.
      */
-    public function update(UpdateAddressRequest $request, Address $address) {
+    public function update(UpdateAddressRequest $request, Address $address)
+    {
         $this->authorize('update', $address);
 
         $address->update($request->validated());
 
         return $this->success(new AddressResource($address), 'Address updated successfully');
     }
-    
+
     /**
      * Delete address
      *
      * Deletes an address owned by the authenticated customer. Requires customer role.
      */
-    public function destroy(Address $address) {
+    public function destroy(Address $address)
+    {
         $this->authorize('delete', $address);
         $address->delete();
+
         return $this->success(null, 'Address deleted successfully', 204);
     }
 }

@@ -3,146 +3,147 @@
 @section('title', 'Checkout - ' . config('app.name'))
 
 @section('content')
-<div class="bg-gray-50 dark:bg-gray-900 min-h-[calc(100vh-140px)] py-12">
+<div class="bg-gray-50 dark:bg-gray-950 py-10">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="mb-8">
             <h1 class="text-3xl font-extrabold text-gray-900 dark:text-white">Checkout</h1>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">Confirm your shipping address and review your order total.</p>
         </div>
 
-        <form action="{{ route('checkout.store') }}" method="POST" class="lg:grid lg:grid-cols-12 lg:gap-x-12 lg:items-start">
+        <form action="{{ route('checkout.store') }}" method="POST" class="lg:grid lg:grid-cols-12 lg:gap-x-10 lg:items-start">
             @csrf
-            
-            <!-- Checkout Form -->
-            <div class="lg:col-span-7">
-                <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-2xl p-6 sm:p-8 mb-8">
-                    <h2 class="text-lg font-medium text-gray-900 dark:text-white mb-6">Shipping Information</h2>
-                    
+
+            <!-- Shipping & Payment -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="bg-white dark:bg-gray-900 shadow-sm border border-gray-200 dark:border-gray-800 rounded-2xl p-6 sm:p-8">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-bold text-gray-900 dark:text-white">Shipping Address</h2>
+                        <a href="{{ route('account.addresses.index') }}" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Manage saved addresses</a>
+                    </div>
+
+                    @php
+                        $usingNewAddress = $addresses->isEmpty()
+                            || (old('_token') !== null && !old('address_id'));
+                    @endphp
                     @if($addresses->count() > 0)
-                        <div class="mb-8">
-                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-4">Saved Addresses</label>
-                            <div class="grid gap-4 sm:grid-cols-2">
+                        <fieldset class="mb-6">
+                            <legend class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Choose a saved address</legend>
+                            <div class="grid gap-3 sm:grid-cols-2">
                                 @foreach($addresses as $index => $address)
-                                <label class="relative flex cursor-pointer rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-4 shadow-sm focus:outline-none">
-                                    <input type="radio" name="address_id" value="{{ $address->id }}" class="sr-only peer" {{ $index === 0 ? 'checked' : '' }}>
-                                    <span class="flex flex-1">
-                                        <span class="flex flex-col">
-                                            <span class="block text-sm font-medium text-gray-900 dark:text-white">{{ $address->title ?? 'Address '.($index+1) }}</span>
-                                            <span class="mt-1 flex items-center text-sm text-gray-500 dark:text-gray-400">{{ $address->address }}, {{ $address->city }}<br>{{ $address->postal_code }}, {{ $address->country }}</span>
+                                    <label class="relative flex cursor-pointer rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800/60 p-4 shadow-xs">
+                                        <input type="radio" name="address_id" value="{{ $address->id }}" class="sr-only peer" @checked(!$usingNewAddress && old('address_id', $index === 0 ? $address->id : null) == $address->id)>
+                                        <span class="flex flex-col flex-1">
+                                            <span class="text-sm font-semibold text-gray-900 dark:text-white">{{ $address->title }}</span>
+                                            <span class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ $address->address }}, {{ $address->city }}<br>{{ $address->postal_code ? $address->postal_code . ', ' : '' }}{{ $address->country }}</span>
                                         </span>
-                                    </span>
-                                    <svg class="h-5 w-5 text-indigo-600 dark:text-indigo-400 invisible peer-checked:visible" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                                    </svg>
-                                    <span class="pointer-events-none absolute -inset-px rounded-xl border-2 border-transparent peer-checked:border-indigo-600 dark:peer-checked:border-indigo-500" aria-hidden="true"></span>
-                                </label>
+                                        <span class="pointer-events-none absolute -inset-px rounded-xl border-2 border-transparent peer-checked:border-indigo-600 dark:peer-checked:border-indigo-400" aria-hidden="true"></span>
+                                    </label>
                                 @endforeach
                             </div>
-                            
-                            <div class="mt-4 flex items-center">
-                                <input type="radio" name="address_id" value="" id="new_address_radio" class="h-4 w-4 border-gray-300 text-indigo-600 focus:ring-indigo-500">
-                                <label for="new_address_radio" class="ml-3 block text-sm font-medium text-gray-700 dark:text-gray-300">Use a new address</label>
+
+                            <div class="mt-4 flex items-center gap-2">
+                                <input type="radio" name="address_id" value="" id="new_address_radio" class="h-4 w-4" @checked($usingNewAddress)>
+                                <label for="new_address_radio" class="text-sm font-medium text-gray-700 dark:text-gray-300">Ship to a new address</label>
                             </div>
-                        </div>
+                        </fieldset>
                     @endif
 
-                    <div id="new_address_form" class="{{ $addresses->count() > 0 ? 'hidden' : '' }} space-y-5">
+                    <div id="new_address_form" class="{{ !$usingNewAddress ? 'hidden' : '' }} space-y-4">
                         <div>
-                            <label for="new_address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Street Address</label>
-                            <input type="text" id="new_address" name="new_address" class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                            <label for="address_title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Address Label (Optional)</label>
+                            <input type="text" id="address_title" name="address_title" value="{{ old('address_title') }}" placeholder="e.g., Home, Work"
+                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div>
+                            <label for="new_address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Street Address</label>
+                            <input type="text" id="new_address" name="new_address" value="{{ old('new_address') }}" autocomplete="shipping street-address" enterkeyhint="next"
+                                   @if($addresses->isEmpty()) required @endif
+                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label for="city" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">City</label>
-                                <input type="text" id="city" name="city" class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                <input type="text" id="city" name="city" value="{{ old('city') }}" autocomplete="shipping address-level2" enterkeyhint="next"
+                                       @if($addresses->isEmpty()) required @endif
+                                       class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                             </div>
                             <div>
-                                <label for="postal_code" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Postal Code</label>
-                                <input type="text" id="postal_code" name="postal_code" class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                                <label for="postal_code" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Postal / ZIP Code (Optional)</label>
+                                <input type="text" id="postal_code" name="postal_code" value="{{ old('postal_code') }}" autocomplete="shipping postal-code" enterkeyhint="next"
+                                       class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                             </div>
                         </div>
 
                         <div>
                             <label for="country" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Country</label>
-                            <select id="country" name="country" class="w-full px-4 py-2 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
-                                <option value="US">United States</option>
-                                <option value="CA">Canada</option>
-                                <option value="UK">United Kingdom</option>
-                                <option value="AU">Australia</option>
-                                <option value="Other">Other</option>
-                            </select>
+                            <input type="text" id="country" name="country" value="{{ old('country', 'US') }}" autocomplete="shipping country-name" enterkeyhint="done"
+                                   @if($addresses->isEmpty()) required @endif
+                                   class="w-full px-4 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white">
                         </div>
-                        
-                        <div class="flex items-center mt-4">
-                            <input id="save_address" type="checkbox" name="save_address" value="1" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500 dark:border-gray-600 dark:bg-gray-700">
-                            <label for="save_address" class="ml-2 block text-sm text-gray-700 dark:text-gray-300">Save this address for future use</label>
+
+                        <div class="flex items-center gap-2 pt-1">
+                            <input id="save_address" type="checkbox" name="save_address" value="1" @checked(old('save_address', true)) class="h-4 w-4 rounded">
+                            <label for="save_address" class="text-sm text-gray-700 dark:text-gray-300">Save this address to my address book</label>
                         </div>
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-2xl p-6 sm:p-8">
-                    <h2 class="text-lg font-medium text-gray-900 dark:text-white mb-6">Payment Method</h2>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Cash on Delivery (COD) is selected by default for this demo.</p>
-                    
-                    <div class="relative flex items-center justify-between p-4 rounded-xl border-2 border-indigo-600 dark:border-indigo-500 bg-indigo-50 dark:bg-indigo-900/20">
-                        <div class="flex items-center">
-                            <svg class="h-6 w-6 text-indigo-600 dark:text-indigo-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                            <span class="text-sm font-medium text-indigo-900 dark:text-indigo-300">Cash on Delivery</span>
+                <div class="bg-white dark:bg-gray-900 shadow-sm border border-gray-200 dark:border-gray-800 rounded-2xl p-6 sm:p-8">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Payment Method</h2>
+                    <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Pay securely upon delivery.</p>
+                    <div class="flex items-center justify-between p-4 rounded-xl border-2 border-indigo-600 dark:border-indigo-400 bg-indigo-50/60 dark:bg-indigo-950/30">
+                        <div class="flex items-center gap-3">
+                            <svg class="h-6 w-6 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                            <span class="text-sm font-semibold text-indigo-950 dark:text-indigo-200">Cash on Delivery (COD)</span>
                         </div>
-                        <svg class="h-5 w-5 text-indigo-600 dark:text-indigo-400" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd" />
-                        </svg>
+                        <span class="text-xs font-semibold text-indigo-700 dark:text-indigo-300">Selected</span>
                     </div>
                 </div>
             </div>
 
             <!-- Order Summary -->
-            <div class="mt-10 lg:mt-0 lg:col-span-5">
-                <div class="bg-white dark:bg-gray-800 shadow-sm border border-gray-200 dark:border-gray-700 rounded-2xl p-6 sm:p-8 sticky top-24">
-                    <h2 class="text-lg font-medium text-gray-900 dark:text-white mb-6 border-b border-gray-200 dark:border-gray-700 pb-4">Order Summary</h2>
+            <div class="mt-8 lg:mt-0 lg:col-span-5">
+                <div class="bg-white dark:bg-gray-900 shadow-sm border border-gray-200 dark:border-gray-800 rounded-2xl p-6 sm:p-8 sticky top-24">
+                    <h2 class="text-lg font-bold text-gray-900 dark:text-white pb-4 border-b border-gray-200 dark:border-gray-800">Order Summary</h2>
 
-                    <div class="flow-root mb-6">
-                        <ul role="list" class="-my-4 divide-y divide-gray-200 dark:divide-gray-700">
-                            @foreach($cartItems as $item)
-                            <li class="flex py-4">
-                                <div class="flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100">
-                                    @if($item->product->image)
-                                        <img src="{{ asset('storage/'.$item->product->image) }}" class="w-full h-full object-center object-cover">
-                                    @endif
+                    <ul role="list" class="divide-y divide-gray-200 dark:divide-gray-800 my-4">
+                        @foreach($cartItems as $item)
+                            <li class="flex items-center justify-between gap-4 py-3 text-sm">
+                                <div class="min-w-0">
+                                    <p class="font-medium text-gray-900 dark:text-white truncate">{{ $item->product->name }}</p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400">Qty {{ $item->quantity }} &times; {{ $item->product->formatted_price }}</p>
                                 </div>
-                                <div class="ml-4 flex-1 flex flex-col justify-center">
-                                    <div class="flex justify-between text-sm font-medium text-gray-900 dark:text-white">
-                                        <h3>{{ $item->product->name }}</h3>
-                                        <p class="ml-4">${{ number_format($item->product->price * $item->quantity, 2) }}</p>
-                                    </div>
-                                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Qty {{ $item->quantity }}</p>
-                                </div>
+                                <p class="font-semibold text-gray-900 dark:text-white shrink-0">
+                                    ${{ number_format(($item->product->price * $item->quantity) / 100, 2) }}
+                                </p>
                             </li>
-                            @endforeach
-                        </ul>
-                    </div>
+                        @endforeach
+                    </ul>
 
-                    <dl class="space-y-4 text-sm text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-700 pt-6 mb-6">
+                    <dl class="space-y-3 text-sm text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-4 mb-6">
                         <div class="flex justify-between">
                             <dt>Subtotal</dt>
-                            <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($subtotal, 2) }}</dd>
+                            <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($totals['subtotal'], 2) }}</dd>
                         </div>
                         <div class="flex justify-between">
                             <dt>Shipping</dt>
-                            <dd class="font-medium text-gray-900 dark:text-white">$5.00</dd>
+                            <dd class="font-medium text-gray-900 dark:text-white">{{ $totals['shipping'] == 0 ? 'Free' : '$' . number_format($totals['shipping'], 2) }}</dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt>Taxes</dt>
-                            <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($subtotal * 0.1, 2) }}</dd>
+                            <dt>Estimated Tax (10%)</dt>
+                            <dd class="font-medium text-gray-900 dark:text-white">${{ number_format($totals['tax'], 2) }}</dd>
                         </div>
-                        <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 pt-4 mt-4">
-                            <dt class="text-base font-bold text-gray-900 dark:text-white">Total</dt>
-                            <dd class="text-xl font-bold text-indigo-600 dark:text-indigo-400">${{ number_format($subtotal + 5.00 + ($subtotal * 0.1), 2) }}</dd>
+                        <div class="flex justify-between items-center border-t border-gray-200 dark:border-gray-800 pt-4 text-base font-bold">
+                            <dt class="text-gray-900 dark:text-white">Total</dt>
+                            <dd class="text-xl text-indigo-600 dark:text-indigo-400">${{ number_format($totals['total'], 2) }}</dd>
                         </div>
                     </dl>
 
-                    <button type="submit" class="w-full bg-indigo-600 border border-transparent rounded-xl shadow-lg shadow-indigo-500/30 py-4 px-4 text-base font-medium text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-all transform hover:-translate-y-0.5 flex justify-center items-center">
-                        Place Order
+                    <button type="submit"
+                            class="w-full py-3.5 px-4 rounded-xl text-base font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/25 transition-colors">
+                        Place Order &mdash; ${{ number_format($totals['total'], 2) }}
                     </button>
                 </div>
             </div>
@@ -151,22 +152,24 @@
 </div>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function () {
         const radios = document.querySelectorAll('input[name="address_id"]');
         const newAddressForm = document.getElementById('new_address_form');
-        const newAddressInputs = newAddressForm.querySelectorAll('input[type="text"], select');
+        if (!newAddressForm || radios.length === 0) return;
 
-        radios.forEach(radio => {
-            radio.addEventListener('change', function() {
-                if (this.value === "") {
-                    newAddressForm.classList.remove('hidden');
-                    newAddressInputs.forEach(input => input.setAttribute('required', 'required'));
-                } else {
-                    newAddressForm.classList.add('hidden');
-                    newAddressInputs.forEach(input => input.removeAttribute('required'));
-                }
-            });
-        });
+        const requiredFields = ['new_address', 'city', 'country']
+            .map(id => document.getElementById(id))
+            .filter(Boolean);
+
+        const sync = () => {
+            const selected = document.querySelector('input[name="address_id"]:checked');
+            const useNew = !selected || selected.value === '';
+            newAddressForm.classList.toggle('hidden', !useNew);
+            requiredFields.forEach(field => field.required = useNew);
+        };
+
+        radios.forEach(radio => radio.addEventListener('change', sync));
+        sync();
     });
 </script>
 @endsection

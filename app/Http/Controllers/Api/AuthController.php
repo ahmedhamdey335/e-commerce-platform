@@ -2,35 +2,36 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
+use App\Http\Requests\RegisterRequest;
 use App\Models\User;
 use Illuminate\Http\Request;
-use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
-use App\Http\Requests\RegisterRequest;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Str;
 
 /**
  * @group Auth
- * 
+ *
  * Endpoints for user authentication.
  */
 class AuthController extends Controller
 {
     /**
      * Register
-     * 
+     *
      * Creates a new customer account and returns an access token.
-     * 
+     *
      * @unauthenticated
      */
-    public function register(RegisterRequest $request){
+    public function register(RegisterRequest $request)
+    {
         $validated = $request->validated();
 
         $user = User::create([
             'name' => $validated['name'],
-            'email' => $validated['email'],
+            'email' => Str::lower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
-            'role' => 'customer'
+            'role' => 'customer',
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
@@ -39,24 +40,30 @@ class AuthController extends Controller
             'token' => $token,
             'token_type' => 'Bearer',
             'user' => [
-                'id'=> $user->id,
-                'name'=> $user->name,
-                'email'=> $user->email,
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
                 'role' => $user->role,
-                ],
-            ],'Registration successful',201);
+            ],
+        ], 'Registration successful', 201);
 
     }
 
     /**
      * Login
-     * 
+     *
      * Authenticates a user and returns an access token.
-     * 
+     *
      * @unauthenticated
      */
     public function login(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => Str::lower(trim($request->input('email'))),
+            ]);
+        }
+
         $request->validate([
             'email' => 'required|string|email',
             'password' => 'required|string',
@@ -77,17 +84,17 @@ class AuthController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'email' => $user->email,
-                'role'=> $user->role,
+                'role' => $user->role,
             ],
-        ],'Login successful');
+        ], 'Login successful');
     }
 
     /**
      * Logout
-     * 
+     *
      * Revokes the current access token.
      */
-    public function logout(Request $request) 
+    public function logout(Request $request)
     {
         $user = $request->user();
         $user->currentAccessToken()->delete();

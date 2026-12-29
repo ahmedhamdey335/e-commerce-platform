@@ -11,7 +11,7 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable , HasApiTokens;
+    use HasApiTokens, HasFactory , Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -55,29 +55,35 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    public function isSeller(): bool {
+    public function isSeller(): bool
+    {
         return $this->role === 'seller';
     }
 
-    public function isCustomer(): bool {
+    public function isCustomer(): bool
+    {
         return $this->role === 'customer';
     }
 
     // relationship with cart items
-    public function products() {
+    public function products()
+    {
         return $this->hasMany(Product::class);
     }
 
-    public function cartItems() {
+    public function cartItems()
+    {
         return $this->hasMany(CartItem::class);
     }
 
-    public function orders () {
+    public function orders()
+    {
         return $this->hasMany(Order::class);
     }
 
     // address relationship
-    public function addresses() {
+    public function addresses()
+    {
         return $this->hasMany(Address::class);
     }
 }

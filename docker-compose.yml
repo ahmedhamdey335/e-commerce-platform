@@ -143,8 +143,6 @@ services:
     volumes:
       - .:/var/www/html
       - /var/www/html/node_modules
-    profiles:
-      - frontend
     networks:
       - ecommerce_network
     restart: unless-stopped

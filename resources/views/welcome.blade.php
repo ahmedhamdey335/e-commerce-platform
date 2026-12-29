@@ -4,104 +4,129 @@
 
 @section('content')
 <!-- Hero Section -->
-<div class="relative bg-white dark:bg-gray-900 overflow-hidden">
-    <div class="max-w-7xl mx-auto">
-        <div class="relative z-10 pb-8 bg-white dark:bg-gray-900 sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32">
-            <main class="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 lg:mt-20 lg:px-8 xl:mt-28">
-                <div class="sm:text-center lg:text-left">
-                    <h1 class="text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white sm:text-5xl md:text-6xl">
-                        <span class="block xl:inline">Premium products</span>
-                        <span class="block text-indigo-600 dark:text-indigo-400">delivered to you</span>
-                    </h1>
-                    <p class="mt-3 text-base text-gray-500 dark:text-gray-400 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
-                        Discover amazing items from top sellers around the world. Secure checkout, fast shipping, and exceptional customer service.
-                    </p>
-                    <div class="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
-                        <div class="rounded-md shadow">
-                            <a href="{{ route('products.index') }}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-xl text-white bg-indigo-600 hover:bg-indigo-700 md:py-4 md:text-lg md:px-10 transition-all transform hover:-translate-y-1 shadow-lg shadow-indigo-500/30">
-                                Shop Now
-                            </a>
-                        </div>
-                        <div class="mt-3 sm:mt-0 sm:ml-3">
-                            <a href="{{ route('products.index') }}" class="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-xl text-indigo-700 dark:text-indigo-300 bg-indigo-100 dark:bg-indigo-900/30 hover:bg-indigo-200 dark:hover:bg-indigo-900/50 md:py-4 md:text-lg md:px-10 transition-colors">
-                                View Categories
-                            </a>
-                        </div>
-                    </div>
+<section class="relative bg-white dark:bg-gray-900 overflow-hidden border-b border-gray-200/70 dark:border-gray-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
+        <div class="grid lg:grid-cols-12 gap-12 items-center">
+            <div class="lg:col-span-7 text-center lg:text-left">
+                <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 mb-6">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>
+                    Multi-Vendor Marketplace &bull; Free Shipping $100+
+                </span>
+                <h1 class="text-4xl tracking-tight font-extrabold text-gray-900 dark:text-white sm:text-5xl lg:text-6xl leading-tight">
+                    Curated everyday gear,
+                    <span class="text-indigo-600 dark:text-indigo-400">direct from verified sellers</span>
+                </h1>
+                <p class="mt-5 text-base text-gray-600 dark:text-gray-400 sm:text-lg lg:text-xl max-w-2xl mx-auto lg:mx-0">
+                    Shop electronics, desk setups, modern home goods, apparel, fitness, and personal care with real-time stock protection and transparent order tracking.
+                </p>
+                <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+                    <a href="{{ route('products.index') }}"
+                       class="inline-flex items-center justify-center px-8 py-3.5 rounded-xl text-base font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-500/25 transition-colors">
+                        Shop All Products
+                    </a>
+                    <a href="#launch-categories"
+                       class="inline-flex items-center justify-center px-8 py-3.5 rounded-xl text-base font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors">
+                        Explore Categories
+                    </a>
                 </div>
-            </main>
-        </div>
-    </div>
-    <div class="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
-        <div class="h-56 w-full object-cover sm:h-72 md:h-96 lg:w-full lg:h-full bg-gradient-to-br from-indigo-100 to-purple-200 dark:from-indigo-900/40 dark:to-purple-900/40 flex items-center justify-center">
-             <div class="w-64 h-64 rounded-full bg-indigo-500/10 blur-3xl absolute"></div>
-             <div class="w-64 h-64 rounded-full bg-purple-500/10 blur-3xl absolute -translate-x-32 translate-y-32"></div>
-             <svg class="w-48 h-48 text-indigo-500/20" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-        </div>
-    </div>
-</div>
+            </div>
 
-<!-- Featured Products Section -->
-<div class="bg-gray-50 dark:bg-gray-900 pt-12 pb-24">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center">
-            <h2 class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl">Latest Arrivals</h2>
-            <p class="mt-3 max-w-2xl mx-auto text-xl text-gray-500 dark:text-gray-400 sm:mt-4">
-                Check out the newest additions to our collection.
-            </p>
-        </div>
-
-        <div class="mt-12 grid gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach($featuredProducts as $product)
-            <div class="group relative bg-white dark:bg-gray-800 rounded-2xl shadow-sm hover:shadow-xl dark:shadow-none dark:border dark:border-gray-700 transition-all duration-300 overflow-hidden flex flex-col">
-                <div class="aspect-w-4 aspect-h-3 bg-gray-200 dark:bg-gray-700 relative overflow-hidden h-64 flex items-center justify-center">
-                    @if($product->image)
-                        <img src="{{ asset('storage/'.$product->image) }}" alt="{{ $product->name }}" class="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500">
-                    @else
-                        <svg class="w-20 h-20 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    @endif
-                    <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-opacity flex items-center justify-center">
-                        <a href="{{ route('products.show', ['id' => $product->id]) }}" class="opacity-0 group-hover:opacity-100 bg-white text-gray-900 font-medium px-4 py-2 rounded-lg shadow-lg transform translate-y-4 group-hover:translate-y-0 transition-all">View Details</a>
+            <div class="lg:col-span-5">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="rounded-2xl p-6 bg-gradient-to-br from-indigo-50 to-purple-50 dark:from-indigo-950/50 dark:to-purple-950/50 border border-indigo-100 dark:border-indigo-900/50">
+                        <p class="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400">{{ $categories->count() }}</p>
+                        <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">Launch Categories</p>
+                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Tech, Home, Fashion, Fitness &amp; Care</p>
                     </div>
-                </div>
-                <div class="p-5 flex-1 flex flex-col">
-                    <div class="flex justify-between items-start mb-2">
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white truncate pr-4">
-                            <a href="{{ route('products.show', ['id' => $product->id]) }}">
-                                <span aria-hidden="true" class="absolute inset-0 z-0"></span>
-                                {{ $product->name }}
-                            </a>
-                        </h3>
-                        <p class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400">${{ number_format($product->price, 2) }}</p>
+                    <div class="rounded-2xl p-6 bg-gradient-to-br from-teal-50 to-emerald-50 dark:from-teal-950/50 dark:to-emerald-950/50 border border-teal-100 dark:border-teal-900/50">
+                        <p class="text-3xl font-extrabold text-teal-600 dark:text-teal-400">3</p>
+                        <p class="mt-1 text-sm font-semibold text-gray-900 dark:text-white">Role Portals</p>
+                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Customer, Seller &amp; Admin workflows</p>
                     </div>
-                    <p class="text-sm text-gray-500 dark:text-gray-400 line-clamp-2 mb-4">{{ $product->description }}</p>
-                    <div class="mt-auto pt-4 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between z-10 relative">
-                        <span class="text-xs text-gray-500 dark:text-gray-400">
-                            @if($product->stock > 0)
-                                <span class="text-green-500 font-medium">In Stock</span> ({{ $product->stock }})
-                            @else
-                                <span class="text-rose-500 font-medium">Out of Stock</span>
-                            @endif
-                        </span>
-                        <form action="{{ route('cart.store') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="product_id" value="{{ $product->id }}">
-                            <input type="hidden" name="quantity" value="1">
-                            <button type="submit" class="p-2 rounded-full bg-indigo-50 text-indigo-600 hover:bg-indigo-600 hover:text-white dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500 dark:hover:text-white transition-colors" title="Add to Cart" {{ $product->stock <= 0 ? 'disabled' : '' }}>
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
-                            </button>
-                        </form>
+                    <div class="col-span-2 rounded-2xl p-6 bg-gray-50 dark:bg-gray-800/70 border border-gray-200 dark:border-gray-700 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-bold text-gray-900 dark:text-white">Sell on {{ config('app.name', 'Commerce') }}</p>
+                            <p class="text-xs text-gray-600 dark:text-gray-400 mt-1">Manage inventory, track orders, and grow your storefront.</p>
+                        </div>
+                        <a href="{{ route('register', ['role' => 'seller']) }}" class="shrink-0 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors">
+                            Start Selling
+                        </a>
                     </div>
                 </div>
             </div>
+        </div>
+    </div>
+</section>
+
+<!-- Launch Categories Section -->
+@if($categories->isNotEmpty())
+<section id="launch-categories" class="py-16 bg-gray-50 dark:bg-gray-950">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">Shop by Category</h2>
+                <p class="mt-2 text-gray-600 dark:text-gray-400">Start exploring our curated launch departments.</p>
+            </div>
+            <a href="{{ route('products.index') }}" class="text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                Browse full catalog &rarr;
+            </a>
+        </div>
+
+        <div class="grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach($categories as $category)
+                <a href="{{ route('products.index', ['category' => $category->slug]) }}"
+                   class="group rounded-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-6 hover:border-indigo-400 dark:hover:border-indigo-500 hover:shadow-lg transition-all flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-3">
+                            <h3 class="text-lg font-bold text-gray-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
+                                {{ $category->name }}
+                            </h3>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 shrink-0">
+                                {{ $category->products_count }} {{ Str::plural('item', $category->products_count) }}
+                            </span>
+                        </div>
+                        @if($category->description)
+                            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{{ $category->description }}</p>
+                        @endif
+                    </div>
+                    <span class="mt-4 inline-flex items-center text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                        Explore department &rarr;
+                    </span>
+                </a>
             @endforeach
         </div>
-        
+    </div>
+</section>
+@endif
+
+<!-- Featured Products Section -->
+<section class="py-16 bg-white dark:bg-gray-900 border-t border-gray-200/70 dark:border-gray-800 cv-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-12">
+            <h2 class="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-4xl">Latest Arrivals</h2>
+            <p class="mt-3 text-base sm:text-lg text-gray-600 dark:text-gray-400">
+                Fresh additions from our marketplace sellers, ready to ship today.
+            </p>
+        </div>
+
+        @if($featuredProducts->isNotEmpty())
+            <div class="grid gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                @foreach($featuredProducts as $index => $product)
+                    <x-product-card :product="$product" :eager="$index < 4" />
+                @endforeach
+            </div>
+        @else
+            <div class="text-center py-16 rounded-2xl border border-dashed border-gray-300 dark:border-gray-700">
+                <p class="text-gray-600 dark:text-gray-400">No products available yet. Check back soon!</p>
+            </div>
+        @endif
+
         <div class="mt-12 text-center">
-            <a href="{{ route('products.index') }}" class="inline-flex items-center px-6 py-3 border border-gray-300 shadow-sm text-base font-medium rounded-xl text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600 transition-colors">
+            <a href="{{ route('products.index') }}"
+               class="inline-flex items-center px-6 py-3 border border-gray-300 dark:border-gray-700 shadow-sm text-base font-semibold rounded-xl text-gray-800 dark:text-gray-200 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
                 View all products
             </a>
         </div>
     </div>
-</div>
+</section>
 @endsection

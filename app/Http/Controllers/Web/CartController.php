@@ -5,29 +5,29 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Services\PricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
     /**
-     * Display a listing of the cart items.
+     * Display the customer's shopping cart.
      */
     public function index()
     {
-        $cartItems = CartItem::with('product')
+        $cartItems = CartItem::with(['product.seller'])
             ->where('user_id', Auth::id())
             ->get();
 
-        $subtotal = $cartItems->sum(function ($item) {
-            return $item->product->price * $item->quantity;
-        });
+        $totals = PricingService::calculateCartTotals($cartItems);
+        $subtotal = $totals['subtotal'];
 
-        return view('cart.index', compact('cartItems', 'subtotal'));
+        return view('cart.index', compact('cartItems', 'subtotal', 'totals'));
     }
 
     /**
-     * Store a newly created cart item in storage.
+     * Add an item to the cart.
      */
     public function store(Request $request)
     {
@@ -47,16 +47,16 @@ class CartController extends Controller
             ->first();
 
         if ($cartItem) {
-            $newQuantity = $cartItem->quantity + $request->quantity;
+            $newQuantity = $cartItem->quantity + (int) $request->quantity;
             if ($newQuantity > $product->stock) {
-                return back()->with('error', 'Cannot add more of this item to cart.');
+                return back()->with('error', 'Cannot add more of this item to cart. Only '.$product->stock.' in stock.');
             }
             $cartItem->update(['quantity' => $newQuantity]);
         } else {
             CartItem::create([
                 'user_id' => Auth::id(),
                 'product_id' => $product->id,
-                'quantity' => $request->quantity,
+                'quantity' => (int) $request->quantity,
             ]);
         }
 
@@ -64,7 +64,7 @@ class CartController extends Controller
     }
 
     /**
-     * Update the specified cart item.
+     * Update quantity of a cart item.
      */
     public function update(Request $request, $id)
     {
@@ -72,19 +72,21 @@ class CartController extends Controller
             'quantity' => 'required|integer|min:1',
         ]);
 
-        $cartItem = CartItem::where('user_id', Auth::id())->findOrFail($id);
-        
-        if ($request->quantity > $cartItem->product->stock) {
+        $cartItem = CartItem::with('product')
+            ->where('user_id', Auth::id())
+            ->findOrFail($id);
+
+        if ((int) $request->quantity > $cartItem->product->stock) {
             return back()->with('error', 'Requested quantity exceeds available stock.');
         }
 
-        $cartItem->update(['quantity' => $request->quantity]);
+        $cartItem->update(['quantity' => (int) $request->quantity]);
 
         return back()->with('success', 'Cart updated.');
     }
 
     /**
-     * Remove the specified cart item from storage.
+     * Remove a cart item.
      */
     public function destroy($id)
     {

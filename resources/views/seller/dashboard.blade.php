@@ -1,89 +1,116 @@
 @extends('layouts.seller')
 
-@section('header', 'Overview')
+@section('header', 'Seller Overview')
 
 @section('content')
-<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Products</p>
-                <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">{{ $totalProducts }}</p>
-            </div>
-            <div class="w-12 h-12 rounded-xl bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center text-teal-600 dark:text-teal-400">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
-            </div>
+<div class="space-y-6">
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-800">
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Net Revenue</p>
+            <p class="text-3xl font-extrabold text-gray-900 dark:text-white mt-2">${{ number_format($totalRevenue, 2) }}</p>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ number_format($unitsSold) }} units sold (excl. cancelled)</p>
+        </div>
+
+        <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-800">
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Orders</p>
+            <p class="text-3xl font-extrabold text-gray-900 dark:text-white mt-2">{{ number_format($totalOrders) }}</p>
+            <a href="{{ route('seller.orders.index') }}" class="mt-2 inline-block text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline">Manage fulfillment &rarr;</a>
+        </div>
+
+        <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-800">
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Active Products</p>
+            <p class="text-3xl font-extrabold text-gray-900 dark:text-white mt-2">{{ number_format($totalProducts) }}</p>
+            <a href="{{ route('seller.products.create') }}" class="mt-2 inline-block text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline">+ Add product</a>
+        </div>
+
+        <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-sm border border-gray-200 dark:border-gray-800">
+            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Inventory Alerts</p>
+            <p class="text-3xl font-extrabold {{ ($lowStockCount + $outOfStockCount) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400' }} mt-2">
+                {{ $lowStockCount + $outOfStockCount }}
+            </p>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">{{ $lowStockCount }} low stock &bull; {{ $outOfStockCount }} sold out</p>
         </div>
     </div>
 
-    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Orders</p>
-                <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">{{ $totalOrders }}</p>
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- Recent Orders -->
+        <div class="xl:col-span-8 bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                <h2 class="text-base font-bold text-gray-900 dark:text-white">Recent Orders</h2>
+                <a href="{{ route('seller.orders.index') }}" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline">View all</a>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+
+            <div class="table-region" tabindex="0" role="region" aria-label="Recent seller orders">
+                <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-800">
+                    <caption class="sr-only">Recent orders containing your products</caption>
+                    <thead class="bg-gray-50 dark:bg-gray-800/60">
+                        <tr>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Order</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Customer</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Your Total</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Status</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200 dark:divide-gray-800">
+                        @forelse($recentOrders as $order)
+                            @php
+                                $mySubtotal = $order->items
+                                    ->filter(fn ($i) => $i->product?->user_id === auth()->id())
+                                    ->sum(fn ($i) => $i->price * $i->quantity) / 100;
+                            @endphp
+                            <tr>
+                                <th scope="row" class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white text-left">#{{ $order->id }}</th>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700 dark:text-gray-300">{{ $order->user->name ?? 'Customer' }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900 dark:text-white">${{ number_format($mySubtotal, 2) }}</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2.5 py-0.5 inline-flex text-xs font-semibold rounded-full
+                                        @if($order->status === 'delivered') bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300
+                                        @elseif($order->status === 'shipped') bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300
+                                        @elseif($order->status === 'cancelled') bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300
+                                        @else bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300
+                                        @endif">
+                                        {{ ucfirst($order->status) }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">{{ $order->created_at->format('M d, Y') }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">No orders containing your products yet.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
-    </div>
 
-    <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700">
-        <div class="flex items-center justify-between">
-            <div>
-                <p class="text-sm font-medium text-gray-500 dark:text-gray-400">Total Revenue</p>
-                <p class="text-3xl font-bold text-gray-900 dark:text-white mt-1">${{ number_format($totalRevenue, 2) }}</p>
+        <!-- Low Stock Watchlist -->
+        <div class="xl:col-span-4 bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center">
+                <h2 class="text-base font-bold text-gray-900 dark:text-white">Low Stock Watchlist</h2>
+                <a href="{{ route('seller.products.index', ['stock' => 'low']) }}" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline">Review</a>
             </div>
-            <div class="w-12 h-12 rounded-xl bg-green-50 dark:bg-green-900/30 flex items-center justify-center text-green-600 dark:text-green-400">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-    <div class="px-6 py-4 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
-        <h2 class="text-lg font-medium text-gray-900 dark:text-white">Recent Orders</h2>
-        <a href="{{ route('seller.orders.index') }}" class="text-sm text-teal-600 dark:text-teal-400 hover:underline">View all</a>
-    </div>
-    
-    <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-            <thead class="bg-gray-50 dark:bg-gray-800/50">
-                <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Order ID</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Customer</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Status</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Date</th>
-                </tr>
-            </thead>
-            <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
-                @forelse($recentOrders as $order)
-                <tr>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
-                        #{{ $order->id }}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {{ $order->user->name }}
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap">
-                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $order->status === 'delivered' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400' : ($order->status === 'shipped' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400') }}">
-                            {{ ucfirst($order->status) }}
-                        </span>
-                    </td>
-                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                        {{ $order->created_at->format('M d, Y') }}
-                    </td>
-                </tr>
+            <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+                @forelse($lowStockProducts as $item)
+                    <li class="px-6 py-4 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ $item->name }}</p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400">{{ $item->formatted_price }}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold {{ $item->stock <= 0 ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300' }}">
+                                {{ $item->stock }} left
+                            </span>
+                            <a href="{{ route('seller.products.edit', $item) }}" class="text-xs font-semibold text-teal-600 dark:text-teal-400 hover:underline">Restock</a>
+                        </div>
+                    </li>
                 @empty
-                <tr>
-                    <td colspan="4" class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">
-                        No orders found.
-                    </td>
-                </tr>
+                    <li class="px-6 py-10 text-center text-sm text-gray-500 dark:text-gray-400">All products have healthy inventory!</li>
                 @endforelse
-            </tbody>
-        </table>
+            </ul>
+        </div>
     </div>
 </div>
 @endsection

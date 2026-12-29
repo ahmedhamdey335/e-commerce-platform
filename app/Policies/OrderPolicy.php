@@ -4,7 +4,6 @@ namespace App\Policies;
 
 use App\Models\Order;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class OrderPolicy
 {
@@ -16,7 +15,7 @@ class OrderPolicy
         return $user->isAdmin() ||
             ($user->isCustomer() && $user->id === $order->user_id) ||
             ($user->isSeller() && $order->items->contains(
-                fn($item)=>$item->product?->user_id === $user->id));
+                fn ($item) => $item->product?->user_id === $user->id));
     }
 
     /**

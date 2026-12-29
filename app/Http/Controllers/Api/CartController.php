@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\CartItem;
-use App\Models\Product;
 use App\Http\Requests\AddToCartRequest;
 use App\Http\Resources\CartItemResource;
+use App\Models\CartItem;
+use App\Models\Product;
+use Illuminate\Http\Request;
 
 /**
  * @group Cart
@@ -24,6 +24,7 @@ class CartController extends Controller
     public function index(Request $request)
     {
         $items = $request->user()->cartItems()->with('product')->get();
+
         return $this->success(CartItemResource::collection($items));
     }
 
@@ -43,10 +44,14 @@ class CartController extends Controller
         }
         // Check if item already in cart
         $cartItem = CartItem::where('user_id', $user->id)
-                            ->where('product_id', $validated['product_id'])
-                            ->first();
+            ->where('product_id', $validated['product_id'])
+            ->first();
         if ($cartItem) {
-            $cartItem->quantity += $validated['quantity'];
+            $newQuantity = $cartItem->quantity + $validated['quantity'];
+            if ($newQuantity > $product->stock) {
+                return $this->error('Not enough stock available', 400);
+            }
+            $cartItem->quantity = $newQuantity;
             $cartItem->save();
         } else {
             $cartItem = CartItem::create([
@@ -55,20 +60,23 @@ class CartController extends Controller
                 'quantity' => $validated['quantity'],
             ]);
         }
+
         return $this->success(new CartItemResource($cartItem->load('product')), 'Item added to cart successfully', 201);
     }
-    
+
     /**
      * Remove cart item
      *
      * Removes a cart item belonging to the authenticated customer. Requires customer role.
      */
-    public function destroy(Request $request, CartItem $cartItem) {
+    public function destroy(Request $request, CartItem $cartItem)
+    {
         // Ensure the cart belongs to the authenticated user
         if ($request->user()->id !== $cartItem->user_id) {
             return $this->error('Unauthorized', 403);
         }
         $cartItem->delete();
+
         return $this->success(null, 'Item removed from cart successfully', 204);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateProductRequest extends FormRequest
 {
@@ -28,7 +29,8 @@ class UpdateProductRequest extends FormRequest
             'stock' => 'sometimes|integer|min:0',
             'categories' => 'sometimes|array',
             'categories.*' => 'required|integer|exists:categories,id',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'user_id' => ['nullable', 'integer', Rule::exists('users', 'id')->whereIn('role', ['seller', 'admin'])],
         ];
     }
 }

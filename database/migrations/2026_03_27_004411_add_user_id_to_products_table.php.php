@@ -11,12 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('products', function (Blueprint $table){
+        Schema::table('products', function (Blueprint $table) {
             $table->foreignId('user_id')
                 ->nullable()
                 ->after('id')
                 ->constrained()
-                ->cascadeOnDelete();     
+                ->cascadeOnDelete();
         });
     }
 
@@ -25,9 +25,9 @@ return new class extends Migration
      */
     public function down(): void
     {
-    Schema::table('products', function (Blueprint $table) {
-        $table->dropForeign(['user_id']);
-        $table->dropColumn('user_id');
-    });
+        Schema::table('products', function (Blueprint $table) {
+            $table->dropForeign(['user_id']);
+            $table->dropColumn('user_id');
+        });
     }
 };

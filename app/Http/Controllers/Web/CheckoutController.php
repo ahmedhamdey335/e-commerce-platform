@@ -7,6 +7,9 @@ use App\Models\Address;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
+use App\Services\CatalogCache;
+use App\Services\PricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,114 +25,140 @@ class CheckoutController extends Controller
         $cartItems = CartItem::with('product')->where('user_id', $user->id)->get();
 
         if ($cartItems->isEmpty()) {
-            return redirect('/cart')->with('error', 'Your cart is empty.');
+            return redirect()->route('cart.index')->with('error', 'Your cart is empty.');
         }
 
-        $subtotal = $cartItems->sum(function ($item) {
-            return $item->product->price * $item->quantity;
-        });
+        $totals = PricingService::calculateCartTotals($cartItems);
+        $subtotal = $totals['subtotal'];
+        $addresses = Address::where('user_id', $user->id)->latest()->get();
 
-        $addresses = Address::where('user_id', $user->id)->get();
-
-        return view('checkout.index', compact('cartItems', 'subtotal', 'addresses'));
+        return view('checkout.index', compact('cartItems', 'subtotal', 'totals', 'addresses'));
     }
 
     /**
-     * Process the checkout and create an order.
+     * Process checkout inside a transaction with row-level product locks.
      */
     public function store(Request $request)
     {
         $request->validate([
-            'address_id' => 'nullable|exists:addresses,id',
-            'new_address' => 'required_without:address_id|string|max:255',
-            'city' => 'required_without:address_id|string|max:255',
-            'postal_code' => 'required_without:address_id|string|max:20',
-            'country' => 'required_without:address_id|string|max:255',
+            'address_id' => 'nullable|integer|exists:addresses,id',
+            'address_title' => 'nullable|string|max:100',
+            'new_address' => 'required_without:address_id|nullable|string|max:255',
+            'city' => 'required_without:address_id|nullable|string|max:255',
+            'postal_code' => 'nullable|string|max:20',
+            'country' => 'required_without:address_id|nullable|string|max:255',
         ]);
 
         $user = Auth::user();
-        $cartItems = CartItem::with('product')->where('user_id', $user->id)->get();
+        $saveNewAddress = false;
+        $newAddressPayload = null;
 
-        if ($cartItems->isEmpty()) {
-            return redirect('/cart')->with('error', 'Your cart is empty.');
-        }
-
-        // Determine final shipping address string
-        if ($request->address_id) {
+        if ($request->filled('address_id')) {
             $addressModel = Address::where('user_id', $user->id)->findOrFail($request->address_id);
-            $shippingAddress = "{$addressModel->address}, {$addressModel->city}, {$addressModel->postal_code}, {$addressModel->country}";
+            $shippingParts = array_filter([
+                $addressModel->address,
+                $addressModel->city,
+                $addressModel->postal_code,
+                $addressModel->country,
+            ]);
+            $shippingAddress = implode(', ', $shippingParts);
         } else {
-            $shippingAddress = "{$request->new_address}, {$request->city}, {$request->postal_code}, {$request->country}";
-            // Optionally save this new address for the user
+            $shippingParts = array_filter([
+                trim((string) $request->new_address),
+                trim((string) $request->city),
+                trim((string) $request->postal_code),
+                trim((string) $request->country),
+            ]);
+            $shippingAddress = implode(', ', $shippingParts);
+
             if ($request->boolean('save_address')) {
-                Address::create([
+                $saveNewAddress = true;
+                $newAddressPayload = [
                     'user_id' => $user->id,
-                    'title' => 'Home',
-                    'address' => $request->new_address,
-                    'city' => $request->city,
-                    'postal_code' => $request->postal_code,
-                    'country' => $request->country,
-                ]);
+                    'title' => trim((string) $request->input('address_title')) ?: 'Home',
+                    'address' => trim((string) $request->new_address),
+                    'city' => trim((string) $request->city),
+                    'postal_code' => trim((string) $request->postal_code) ?: null,
+                    'country' => trim((string) $request->country),
+                ];
             }
         }
-
-        $subtotal = $cartItems->sum(function ($item) {
-            return $item->product->price * $item->quantity;
-        });
-        $totalPrice = $subtotal + 5.00 + ($subtotal * 0.1); // Shipping + Tax
-
-        DB::beginTransaction();
 
         try {
-            // Check stock before creating order
-            foreach ($cartItems as $item) {
-                if ($item->quantity > $item->product->stock) {
-                    throw new \Exception("Product '{$item->product->name}' does not have enough stock.");
+            $order = DB::transaction(function () use ($user, $shippingAddress, $saveNewAddress, $newAddressPayload) {
+                $cartItems = CartItem::where('user_id', $user->id)
+                    ->orderBy('product_id')
+                    ->lockForUpdate()
+                    ->get();
+
+                if ($cartItems->isEmpty()) {
+                    throw new \RuntimeException('Your cart is empty.');
                 }
-            }
 
-            // Create Order
-            $order = Order::create([
-                'user_id' => $user->id,
-                'total_price' => $totalPrice,
-                'status' => 'pending',
-                'address' => $shippingAddress,
-            ]);
+                $productIds = $cartItems->pluck('product_id')->unique()->sort()->values();
+                $lockedProducts = Product::whereIn('id', $productIds)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
 
-            // Create Order Items and Update Stock
-            foreach ($cartItems as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $item->product_id,
-                    'quantity' => $item->quantity,
-                    'price' => $item->product->price,
+                foreach ($cartItems as $item) {
+                    $product = $lockedProducts->get($item->product_id);
+                    if (! $product || $item->quantity > $product->stock) {
+                        $name = $product?->name ?? 'Item';
+                        throw new \RuntimeException("Product '{$name}' does not have enough stock.");
+                    }
+                    $item->setRelation('product', $product);
+                }
+
+                if ($saveNewAddress && $newAddressPayload) {
+                    Address::create($newAddressPayload);
+                }
+
+                $totals = PricingService::calculateCartTotals($cartItems);
+
+                $order = Order::create([
+                    'user_id' => $user->id,
+                    'total_price' => $totals['total'],
+                    'status' => 'pending',
+                    'address' => $shippingAddress,
                 ]);
 
-                // Deduct stock
-                $item->product->decrement('stock', $item->quantity);
-            }
+                foreach ($cartItems as $item) {
+                    $product = $lockedProducts->get($item->product_id);
 
-            // Clear Cart
-            CartItem::where('user_id', $user->id)->delete();
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $item->product_id,
+                        'quantity' => $item->quantity,
+                        'price' => $product->price,
+                    ]);
 
-            DB::commit();
+                    $product->decrement('stock', $item->quantity);
+                }
 
-            return redirect('/checkout/success')->with('order_id', $order->id);
-            
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return redirect('/cart')->with('error', $e->getMessage());
+                CartItem::where('user_id', $user->id)->delete();
+
+                return $order;
+            });
+
+            CatalogCache::flushProducts();
+
+            return redirect()->route('checkout.success')->with('order_id', $order->id);
+        } catch (\RuntimeException $e) {
+            return redirect()->route('cart.index')->with('error', $e->getMessage());
         }
     }
 
     /**
-     * Display order success page.
+     * Display order confirmation page.
      */
-    public function success()
+    public function confirmation()
     {
-        if (!session('order_id')) {
-            return redirect('/');
+        if (! session('order_id')) {
+            return redirect()->route('home');
         }
+
         return view('checkout.success');
     }
 }

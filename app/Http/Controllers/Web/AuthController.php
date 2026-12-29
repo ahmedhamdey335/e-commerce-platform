@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
 
 class AuthController extends Controller
@@ -41,6 +42,12 @@ class AuthController extends Controller
      */
     public function store(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => Str::lower(trim($request->input('email'))),
+            ]);
+        }
+
         $validated = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required'],
@@ -55,15 +62,17 @@ class AuthController extends Controller
 
             $user = Auth::user();
 
-            if ($loginType === 'admin' && !$user->isAdmin()) {
+            if ($loginType === 'admin' && ! $user->isAdmin()) {
                 Auth::logout();
+
                 return redirect()->route('admin.login')
                     ->withErrors(['email' => 'Please sign in with an admin account for this portal.'])
                     ->onlyInput('email');
             }
 
-            if ($loginType === 'seller' && !$user->isSeller()) {
+            if ($loginType === 'seller' && ! $user->isSeller()) {
                 Auth::logout();
+
                 return redirect()->route('seller.login')
                     ->withErrors(['email' => 'Please sign in with a seller account for this portal.'])
                     ->onlyInput('email');
@@ -98,24 +107,40 @@ class AuthController extends Controller
      */
     public function registerStore(Request $request)
     {
+        if (is_string($request->input('email'))) {
+            $request->merge([
+                'email' => Str::lower(trim($request->input('email'))),
+            ]);
+        }
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
             'phone' => ['nullable', 'string', 'max:20'],
+            'role' => ['nullable', 'in:customer,seller'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+
+        $role = $request->input('role', 'customer');
+        if (! in_array($role, ['customer', 'seller'], true)) {
+            $role = 'customer';
+        }
 
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
             'password' => Hash::make($request->password),
-            'role' => 'customer', // Default role for web registration
+            'role' => $role,
         ]);
 
         Auth::login($user);
 
-        return redirect('/');
+        if ($user->isSeller()) {
+            return redirect()->route('seller.dashboard')->with('success', 'Welcome! Your seller account is ready.');
+        }
+
+        return redirect()->route('home')->with('success', 'Welcome! Your account has been created.');
     }
 
     /**
