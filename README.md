@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ahmedhamdey335/e-commerce-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/ahmedhamdey335/e-commerce-platform/actions/workflows/ci.yml)
 
-> **Role:** Full-Stack E-Commerce Systems Engineer (B.Sc. Commerce — Business Administration)
+> **Role:** Business Development & Digital Systems Partner (B.Sc. Commerce — Business Administration)
 
 ## Business Value & Use Case
 
