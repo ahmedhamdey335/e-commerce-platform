@@ -7,17 +7,26 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProfileController extends Controller
 {
     /**
      * Display the authenticated user's profile and password settings.
      */
-    public function edit(Request $request): View
+    public function edit(Request $request): Response
     {
-        return view('account.profile', [
-            'user' => $request->user(),
+        $user = $request->user();
+
+        return Inertia::render('Account/Profile', [
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'role' => $user->role,
+            ],
         ]);
     }
 

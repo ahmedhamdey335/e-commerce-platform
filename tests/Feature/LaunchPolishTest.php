@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class LaunchPolishTest extends TestCase
@@ -61,16 +62,18 @@ class LaunchPolishTest extends TestCase
             'role' => 'customer',
         ]);
 
-        // Login page includes Forgot password link
+        // Login page renders Inertia Auth/Login
         $this->get(route('login'))
             ->assertStatus(200)
-            ->assertSee(route('password.request'))
-            ->assertSee('Forgot password?');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/Login')
+                ->where('loginType', 'customer')
+            );
 
         // Request reset page
         $this->get(route('password.request'))
             ->assertStatus(200)
-            ->assertSee('Forgot password?');
+            ->assertInertia(fn (Assert $page) => $page->component('Auth/ForgotPassword'));
 
         // Non-existent email returns generic status without sending notification
         $this->post(route('password.email'), ['email' => 'nobody@example.com'])
@@ -95,8 +98,11 @@ class LaunchPolishTest extends TestCase
         // Reset view renders cleanly
         $this->get(route('password.reset', ['token' => $capturedToken, 'email' => $user->email]))
             ->assertStatus(200)
-            ->assertSee('Choose a new password')
-            ->assertSee($user->email);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Auth/ResetPassword')
+                ->where('email', $user->email)
+                ->where('token', $capturedToken)
+            );
 
         // Invalid token is rejected
         $this->post(route('password.update'), [
@@ -137,9 +143,11 @@ class LaunchPolishTest extends TestCase
             $this->actingAs($user)
                 ->get(route('account.profile.edit'))
                 ->assertStatus(200)
-                ->assertSee('Profile Information')
-                ->assertSee('Change Password')
-                ->assertSee($user->email);
+                ->assertInertia(fn (Assert $page) => $page
+                    ->component('Account/Profile')
+                    ->where('user.email', $user->email)
+                    ->where('user.role', $role)
+                );
 
             // Update profile name & phone
             $this->actingAs($user)
@@ -230,7 +238,7 @@ class LaunchPolishTest extends TestCase
         ]);
         $product->categories()->attach($cat1->id);
 
-        // Homepage SEO, favicon, dynamic category stat (2, not hardcoded 6), and Popover navbar
+        // Homepage SEO, favicon, and dynamic category count (2, not hardcoded 6)
         $home = $this->get('/');
         $home->assertStatus(200)
             ->assertSee('<link rel="canonical"', false)
@@ -238,13 +246,11 @@ class LaunchPolishTest extends TestCase
             ->assertSee('property="og:description"', false)
             ->assertSee('property="og:type" content="website"', false)
             ->assertSee('favicon.svg', false)
-            ->assertSee('popovertarget="nav-categories-popover"', false)
-            ->assertSee('id="nav-categories-popover"', false)
-            ->assertDontSee('group-hover:opacity-100');
-
-        // Verify hero category count dynamically reflects 2 categories (not hardcoded 6)
-        $homeHtml = $home->getContent();
-        $this->assertMatchesRegularExpression('/>2<\/p>\s*<p[^>]*>Launch Categories</', $homeHtml);
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->has('categories', 2)
+                ->where('seo.type', 'website')
+            );
 
         // Product page OG tags + valid Product JSON-LD structured data
         $show = $this->get(route('products.show', ['id' => $product->id]));
@@ -300,13 +306,18 @@ class LaunchPolishTest extends TestCase
         // ?seller= with a customer ID must NOT leak customer's name
         $this->get(route('products.index', ['seller' => $customer->id]))
             ->assertStatus(200)
-            ->assertDontSee('Private Customer Name')
-            ->assertSee('Shop Catalog');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Products/Index')
+                ->where('seller', null)
+            );
 
-        // ?seller= with a real seller ID displays their storefront title
+        // ?seller= with a real seller ID exposes their storefront seller prop
         $this->get(route('products.index', ['seller' => $seller->id]))
             ->assertStatus(200)
-            ->assertSee('Products by Verified Merchant');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Products/Index')
+                ->where('seller.name', 'Verified Merchant')
+            );
 
         // CatalogCache caches catalog categories with counts and flushes on category/product change
         $this->assertTrue(Cache::has(CatalogCache::CATALOG_CATEGORIES));
@@ -396,7 +407,7 @@ class LaunchPolishTest extends TestCase
         // Catalog filters with array query parameters must safely return 200
         $this->get('/products?search[]=foo&category[]=audio&seller[]=1&min_price[]=10&max_price[]=50&sort[]=price_asc&in_stock[]=1')
             ->assertStatus(200)
-            ->assertSee('Shop Catalog');
+            ->assertInertia(fn (Assert $page) => $page->component('Products/Index'));
 
         // API auth endpoints with array email must return 422 (not 500)
         $this->postJson('/api/login', ['email' => ['a@b.com'], 'password' => 'secret123'])

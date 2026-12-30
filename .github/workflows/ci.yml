@@ -38,13 +38,15 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
-      - name: Build frontend assets
+      - name: Install frontend dependencies & check types/tests/build
         run: |
           npm ci
+          npm run typecheck
+          npm test
           npm run build
 
       - name: Check code style (Laravel Pint)
         run: ./vendor/bin/pint --test app/ database/ routes/ tests/
 
-      - name: Run test suite (PHPUnit)
+      - name: Run backend test suite (PHPUnit)
         run: php artisan test

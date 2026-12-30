@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WebAdminControlRoomTest extends TestCase
@@ -40,7 +41,12 @@ class WebAdminControlRoomTest extends TestCase
         $category = Category::where('slug', 'smart-home')->firstOrFail();
 
         // Storefront immediately sees new category (cache invalidated)
-        $this->get('/?storefront=1')->assertSee('Smart Home');
+        $this->get('/?storefront=1')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->where('categories.0.name', 'Smart Home')
+            );
 
         $this->actingAs($admin)
             ->put(route('admin.categories.update', $category), [

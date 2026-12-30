@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Services\PricingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class CartController extends Controller
 {
@@ -21,9 +22,24 @@ class CartController extends Controller
             ->get();
 
         $totals = PricingService::calculateCartTotals($cartItems);
-        $subtotal = $totals['subtotal'];
 
-        return view('cart.index', compact('cartItems', 'subtotal', 'totals'));
+        return Inertia::render('Cart/Index', [
+            'cartItems' => $cartItems->map(fn (CartItem $item): array => [
+                'id' => $item->id,
+                'product_id' => $item->product_id,
+                'quantity' => $item->quantity,
+                'product' => [
+                    ...ProductController::serializeProduct($item->product),
+                    'seller' => $item->product->seller ? [
+                        'id' => $item->product->seller->id,
+                        'name' => $item->product->seller->name,
+                        'email' => $item->product->seller->email,
+                        'role' => $item->product->seller->role,
+                    ] : null,
+                ],
+            ])->values()->all(),
+            'totals' => $totals,
+        ]);
     }
 
     /**

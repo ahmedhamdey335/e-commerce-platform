@@ -21,11 +21,12 @@ class ProductResource extends JsonResource
             'slug' => $this->slug,
             'description' => $this->description,
             'price' => number_format($this->price / 100, 2), // Convert cents to dollars
+            'price_cents' => $this->price,
             'stock' => $this->stock,
             'categories' => CategoryResource::collection($this->whenLoaded('categories')),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
-            'image_url' => $this->image ? Storage::url($this->image) : null,
+            'image_url' => $this->image ? Storage::disk('public')->url($this->image) : null,
         ];
     }
 }

@@ -10,36 +10,25 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
+use Inertia\Inertia;
 
 class AuthController extends Controller
 {
-    /**
-     * Display the default customer login view.
-     */
     public function create()
     {
-        return view('auth.login', ['loginType' => 'customer']);
+        return Inertia::render('Auth/Login', ['loginType' => 'customer']);
     }
 
-    /**
-     * Display the seller login view.
-     */
     public function createSeller()
     {
-        return view('auth.login', ['loginType' => 'seller']);
+        return Inertia::render('Auth/Login', ['loginType' => 'seller']);
     }
 
-    /**
-     * Display the admin login view.
-     */
     public function createAdmin()
     {
-        return view('auth.login', ['loginType' => 'admin']);
+        return Inertia::render('Auth/Login', ['loginType' => 'admin']);
     }
 
-    /**
-     * Handle an incoming authentication request.
-     */
     public function store(Request $request)
     {
         if (is_string($request->input('email'))) {
@@ -94,17 +83,14 @@ class AuthController extends Controller
         ])->onlyInput('email');
     }
 
-    /**
-     * Display the registration view.
-     */
-    public function registerView()
+    public function registerView(Request $request)
     {
-        return view('auth.register');
+        $rawRole = $request->query('role', 'customer');
+        $defaultRole = (is_string($rawRole) && $rawRole === 'seller') ? 'seller' : 'customer';
+
+        return Inertia::render('Auth/Register', ['defaultRole' => $defaultRole]);
     }
 
-    /**
-     * Handle an incoming registration request.
-     */
     public function registerStore(Request $request)
     {
         if (is_string($request->input('email'))) {
@@ -143,9 +129,6 @@ class AuthController extends Controller
         return redirect()->route('home')->with('success', 'Welcome! Your account has been created.');
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
     public function destroy(Request $request)
     {
         Auth::guard('web')->logout();

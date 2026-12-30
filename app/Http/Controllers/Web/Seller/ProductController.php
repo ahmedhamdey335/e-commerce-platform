@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Web\ProductController as WebProductController;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Category;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
 
 class ProductController extends Controller
 {
@@ -22,32 +24,43 @@ class ProductController extends Controller
             ->where('user_id', $user->id)
             ->orderByDesc('created_at');
 
-        if ($request->filled('search')) {
-            $term = '%'.trim((string) $request->input('search')).'%';
+        $rawSearch = $request->input('search', '');
+        $search = is_scalar($rawSearch) ? trim((string) $rawSearch) : '';
+        if ($search !== '') {
+            $term = '%'.$search.'%';
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'like', $term)
                     ->orWhere('description', 'like', $term);
             });
         }
 
-        match ($request->input('stock')) {
+        $rawStock = $request->input('stock', '');
+        $stock = is_scalar($rawStock) ? (string) $rawStock : '';
+        match ($stock) {
             'low' => $query->where('stock', '>', 0)->where('stock', '<=', 5),
             'out' => $query->where('stock', '<=', 0),
             'in' => $query->where('stock', '>', 0),
             default => null,
         };
 
-        $products = $query->paginate(12)->withQueryString();
+        $products = $query->paginate(12)->withQueryString()
+            ->through(fn (Product $p): array => WebProductController::serializeProduct($p));
 
-        return view('seller.products', compact('products'));
+        return Inertia::render('Seller/Products/Index', [
+            'products' => $products,
+            'filters' => [
+                'search' => $search,
+                'stock' => $stock,
+            ],
+        ]);
     }
 
     public function create()
     {
         $this->authorize('create', Product::class);
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get(['id', 'name', 'slug']);
 
-        return view('seller.products-form', [
+        return Inertia::render('Seller/Products/Form', [
             'product' => null,
             'categories' => $categories,
         ]);
@@ -82,9 +95,15 @@ class ProductController extends Controller
     {
         $this->authorize('update', $product);
         $product->load('categories');
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get(['id', 'name', 'slug']);
 
-        return view('seller.products-form', compact('product', 'categories'));
+        return Inertia::render('Seller/Products/Form', [
+            'product' => [
+                ...WebProductController::serializeProduct($product),
+                'category_ids' => $product->categories->pluck('id')->all(),
+            ],
+            'categories' => $categories,
+        ]);
     }
 
     public function update(UpdateProductRequest $request, Product $product)

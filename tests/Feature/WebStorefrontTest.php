@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WebStorefrontTest extends TestCase
@@ -34,15 +35,22 @@ class WebStorefrontTest extends TestCase
 
         $response = $this->get('/');
 
-        $response->assertStatus(200);
-        $response->assertSee('Electronics &amp; Audio', false);
-        $response->assertSee('Computers &amp; Accessories', false);
-        $response->assertSee('<meta name="color-scheme" content="light dark">', false);
-        $response->assertSee('Skip to main content');
-        // Prices must be rendered in dollars, never raw cents
-        $response->assertDontSee('$89,900.00');
-        // Strictly one <main> landmark
-        $this->assertSame(1, substr_count($response->getContent(), '<main '));
+        $response->assertStatus(200)
+            ->assertSee('<meta name="color-scheme" content="light dark">', false)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Home')
+                ->has('categories', 6)
+                ->has('featuredProducts', 8)
+                ->where('categories.0.name', fn (string $name) => in_array($name, [
+                    'Electronics & Audio',
+                    'Computers & Accessories',
+                    'Home & Living',
+                    'Fashion & Apparel',
+                    'Sports & Fitness',
+                    'Beauty & Personal Care',
+                ], true))
+                ->where('featuredProducts.0.formatted_price', fn (string $price) => str_starts_with($price, '$') && $price !== '$89,900.00')
+            );
     }
 
     public function test_product_search_composes_correctly_with_category_filter(): void
@@ -66,11 +74,13 @@ class WebStorefrontTest extends TestCase
         ]);
         $wrongCategory->categories()->attach($fashion);
 
-        $response = $this->get('/products?category=electronics&search=Wireless');
-
-        $response->assertStatus(200);
-        $response->assertSee('Smart Lamp');
-        $response->assertDontSee('Cotton Jacket');
+        $this->get('/products?category=electronics&search=Wireless')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Products/Index')
+                ->has('products.data', 1)
+                ->where('products.data.0.name', 'Smart Lamp')
+            );
     }
 
     public function test_product_catalog_supports_price_range_stock_and_sorting(): void
@@ -80,12 +90,14 @@ class WebStorefrontTest extends TestCase
         Product::factory()->create(['name' => 'Sold Out Keyboard', 'price' => 4500, 'stock' => 0]);
         Product::factory()->create(['name' => 'Flagship Laptop', 'price' => 150000, 'stock' => 2]);
 
-        $response = $this->get('/products?min_price=10&max_price=100&in_stock=1&sort=price_asc');
-
-        $response->assertStatus(200);
-        $response->assertSeeInOrder(['Budget Cable', 'Mid Mouse']);
-        $response->assertDontSee('Sold Out Keyboard');
-        $response->assertDontSee('Flagship Laptop');
+        $this->get('/products?min_price=10&max_price=100&in_stock=1&sort=price_asc')
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Products/Index')
+                ->has('products.data', 2)
+                ->where('products.data.0.name', 'Budget Cable')
+                ->where('products.data.1.name', 'Mid Mouse')
+            );
     }
 
     public function test_customer_full_cart_checkout_and_pending_order_cancellation_flow(): void
@@ -107,10 +119,13 @@ class WebStorefrontTest extends TestCase
         $this->actingAs($customer)
             ->get('/cart')
             ->assertStatus(200)
-            ->assertSee('$90.00')
-            ->assertSee('$5.00')
-            ->assertSee('$9.00')
-            ->assertSee('$104.00');
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Cart/Index')
+                ->where('totals.subtotal', 90)
+                ->where('totals.shipping', 5)
+                ->where('totals.tax', 9)
+                ->where('totals.total', 104)
+            );
 
         // Checkout with new address and save it
         $this->actingAs($customer)
@@ -190,17 +205,17 @@ class WebStorefrontTest extends TestCase
 
         // Customer pages
         $customerOrder = Order::where('user_id', $customer->id)->firstOrFail();
-        foreach (['/cart', '/orders', "/orders/{$customerOrder->id}", '/account/addresses'] as $uri) {
+        foreach (['/cart', '/orders', "/orders/{$customerOrder->id}", '/account/addresses', '/account/profile'] as $uri) {
             $this->actingAs($customer)->get($uri)->assertStatus(200);
         }
 
         // Seller pages
-        foreach (['/seller/dashboard', '/seller/products', '/seller/products/create', "/seller/products/{$sellerProduct->id}/edit", '/seller/orders'] as $uri) {
+        foreach (['/seller/dashboard', '/seller/products', '/seller/products/create', "/seller/products/{$sellerProduct->id}/edit", '/seller/orders', '/account/profile'] as $uri) {
             $this->actingAs($seller)->get($uri)->assertStatus(200);
         }
 
         // Admin pages
-        foreach (['/admin/dashboard', '/admin/products', '/admin/products/create', "/admin/products/{$product->id}/edit", '/admin/categories', "/admin/categories/{$category->id}/edit", '/admin/orders', "/admin/orders/{$order->id}", '/admin/users'] as $uri) {
+        foreach (['/admin/dashboard', '/admin/products', '/admin/products/create', "/admin/products/{$product->id}/edit", '/admin/categories', "/admin/categories/{$category->id}/edit", '/admin/orders', "/admin/orders/{$order->id}", '/admin/users', '/account/profile'] as $uri) {
             $this->actingAs($admin)->get($uri)->assertStatus(200);
         }
     }

@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class WebSellerPortalTest extends TestCase
@@ -142,12 +143,14 @@ class WebSellerPortalTest extends TestCase
         $cancelled = Order::create(['user_id' => $customer->id, 'total_price' => 500.00, 'status' => 'cancelled', 'address' => 'B']);
         OrderItem::create(['order_id' => $cancelled->id, 'product_id' => $product->id, 'quantity' => 10, 'price' => 5000]);
 
-        $response = $this->actingAs($seller)->get(route('seller.dashboard'));
-
-        $response->assertStatus(200);
-        $response->assertSee('$100.00');
-        $response->assertDontSee('$600.00');
-        $response->assertDontSee('$10,000.00');
+        $this->actingAs($seller)->get(route('seller.dashboard'))
+            ->assertStatus(200)
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Seller/Dashboard')
+                ->where('totalRevenue', 100)
+                ->where('unitsSold', 2)
+                ->where('totalOrders', 2)
+            );
     }
 
     public function test_api_product_ownership_is_assigned_on_create_and_cannot_be_hijacked_on_update(): void

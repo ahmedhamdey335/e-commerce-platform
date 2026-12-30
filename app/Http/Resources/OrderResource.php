@@ -18,6 +18,7 @@ class OrderResource extends JsonResource
             'id' => $this->id,
             'status' => $this->status,
             'total_price' => number_format($this->total_price, 2),
+            'total_cents' => (int) round(((float) $this->total_price) * 100),
             'address' => $this->address,
             'created_at' => $this->created_at,
             'items' => OrderItemResource::collection($this->whenLoaded('items')),

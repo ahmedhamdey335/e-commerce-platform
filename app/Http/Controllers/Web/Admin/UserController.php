@@ -6,20 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class UserController extends Controller
 {
     public function index(Request $request)
     {
-        $role = $request->input('role', 'all');
+        $rawRole = $request->input('role', 'all');
+        $role = is_scalar($rawRole) ? (string) $rawRole : 'all';
         $query = User::withCount(['orders', 'products'])->orderByDesc('created_at');
 
         if (in_array($role, ['customer', 'seller', 'admin'], true)) {
             $query->where('role', $role);
         }
 
-        if ($request->filled('search')) {
-            $term = '%'.trim((string) $request->input('search')).'%';
+        $rawSearch = $request->input('search', '');
+        $search = is_scalar($rawSearch) ? trim((string) $rawSearch) : '';
+        if ($search !== '') {
+            $term = '%'.$search.'%';
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'like', $term)
                     ->orWhere('email', 'like', $term);
@@ -28,7 +32,11 @@ class UserController extends Controller
 
         $users = $query->paginate(12)->withQueryString();
 
-        return view('admin.users', compact('users', 'role'));
+        return Inertia::render('Admin/Users/Index', [
+            'users' => $users,
+            'role' => $role,
+            'search' => $search,
+        ]);
     }
 
     public function updateRole(Request $request, User $user)

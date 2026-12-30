@@ -5,108 +5,119 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\User;
-use App\Services\CatalogCache;
+use App\Services\ProductCatalogService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
 
 class ProductController extends Controller
 {
     /**
      * Display a filtered, sortable, paginated listing of products.
      */
-    public function index(Request $request)
+    public function index(Request $request, ProductCatalogService $catalogService)
     {
-        $scalar = static fn (string $key): ?string => is_scalar($val = $request->query($key))
-            ? trim((string) $val)
-            : null;
+        $data = $catalogService->paginateForStorefront($request);
 
-        $sellerParam = $scalar('seller');
-        $categoryParam = $scalar('category');
-        $searchParam = $scalar('search');
-        $minPriceParam = $scalar('min_price');
-        $maxPriceParam = $scalar('max_price');
-        $sortParam = $scalar('sort') ?: 'newest';
-        $inStock = is_scalar($request->query('in_stock')) && $request->boolean('in_stock');
+        $products = $data['products']->through(fn (Product $p): array => self::serializeProduct($p));
 
-        $query = Product::with('categories');
-
-        $seller = null;
-        if ($sellerParam !== null && $sellerParam !== '' && ctype_digit($sellerParam)) {
-            $sellerId = (int) $sellerParam;
-            $seller = User::whereIn('role', ['seller', 'admin'])->find($sellerId);
-            $query->where('user_id', $sellerId);
-        }
-
-        if ($categoryParam !== null && $categoryParam !== '') {
-            $query->whereHas('categories', function ($q) use ($categoryParam) {
-                $q->where('slug', $categoryParam);
-            });
-        }
-
-        if ($searchParam !== null && $searchParam !== '') {
-            $searchTerm = '%'.$searchParam.'%';
-            $query->where(function ($q) use ($searchTerm) {
-                $q->where('name', 'like', $searchTerm)
-                    ->orWhere('description', 'like', $searchTerm);
-            });
-        }
-
-        if ($minPriceParam !== null && is_numeric($minPriceParam)) {
-            $query->where('price', '>=', (int) round((float) $minPriceParam * 100));
-        }
-
-        if ($maxPriceParam !== null && is_numeric($maxPriceParam)) {
-            $query->where('price', '<=', (int) round((float) $maxPriceParam * 100));
-        }
-
-        if ($inStock) {
-            $query->where('stock', '>', 0);
-        }
-
-        match ($sortParam) {
-            'price_asc' => $query->orderBy('price', 'asc'),
-            'price_desc' => $query->orderBy('price', 'desc'),
-            'name_asc' => $query->orderBy('name', 'asc'),
-            default => $query->orderByDesc('created_at'),
-        };
-
-        $filters = array_filter([
-            'category' => $categoryParam !== '' ? $categoryParam : null,
-            'seller' => ($sellerParam !== null && ctype_digit($sellerParam)) ? $sellerParam : null,
-            'search' => $searchParam !== '' ? $searchParam : null,
-            'min_price' => ($minPriceParam !== null && is_numeric($minPriceParam)) ? $minPriceParam : null,
-            'max_price' => ($maxPriceParam !== null && is_numeric($maxPriceParam)) ? $maxPriceParam : null,
-            'in_stock' => $inStock ? '1' : null,
-            'sort' => in_array($sortParam, ['price_asc', 'price_desc', 'name_asc'], true) ? $sortParam : null,
-        ], static fn ($value) => $value !== null);
-
-        $products = $query->paginate(12)->appends($filters);
-        $categories = CatalogCache::remember(CatalogCache::CATALOG_CATEGORIES, 300, function () {
-            return Category::withCount('products')->orderBy('name')->get();
-        });
-
-        return view('products.index', compact('products', 'categories', 'seller', 'filters'));
+        return Inertia::render('Products/Index', [
+            'products' => $products,
+            'categories' => $data['categories']->map(fn (Category $c): array => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'slug' => $c->slug,
+                'products_count' => (int) ($c->products_count ?? 0),
+            ])->values()->all(),
+            'seller' => $data['seller'] ? [
+                'id' => $data['seller']->id,
+                'name' => $data['seller']->name,
+            ] : null,
+            'filters' => $data['filters'],
+            'seo' => [
+                'title' => $data['seller']
+                    ? "Products by {$data['seller']->name}"
+                    : 'Shop Catalog',
+                'description' => 'Browse our curated multi-vendor catalog with real-time stock tracking.',
+                'type' => 'website',
+            ],
+        ]);
     }
 
     /**
-     * Display the specified product with eager-loaded related items.
+     * Display the specified product with eager-loaded related items and Product JSON-LD SEO metadata.
      */
-    public function show($id)
+    public function show($id, ProductCatalogService $catalogService)
     {
         $product = Product::with(['categories', 'seller'])->findOrFail($id);
+        $relatedProducts = $catalogService->getRelatedProducts($product);
+        $imageUrl = $product->image ? url('/storage/'.ltrim($product->image, '/')) : null;
 
-        $categoryIds = $product->categories->pluck('id');
-        $relatedProducts = $categoryIds->isNotEmpty()
-            ? Product::with('categories')
-                ->whereHas('categories', function ($q) use ($categoryIds) {
-                    $q->whereIn('categories.id', $categoryIds);
-                })
-                ->where('id', '!=', $product->id)
-                ->where('stock', '>', 0)
-                ->take(4)
-                ->get()
-            : collect();
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $product->name,
+            'description' => Str::limit(strip_tags($product->description ?? $product->name), 300),
+            'sku' => $product->slug,
+            'offers' => [
+                '@type' => 'Offer',
+                'priceCurrency' => 'USD',
+                'price' => number_format($product->price / 100, 2, '.', ''),
+                'availability' => $product->stock > 0
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                'url' => url()->current(),
+            ],
+        ];
+        if ($imageUrl) {
+            $jsonLd['image'] = [$imageUrl];
+        }
 
-        return view('products.show', compact('product', 'relatedProducts'));
+        return Inertia::render('Products/Show', [
+            'product' => [
+                ...self::serializeProduct($product),
+                'seller' => $product->seller ? [
+                    'id' => $product->seller->id,
+                    'name' => $product->seller->name,
+                    'email' => $product->seller->email,
+                    'role' => $product->seller->role,
+                ] : null,
+            ],
+            'relatedProducts' => $relatedProducts->map(fn (Product $p): array => self::serializeProduct($p))->values()->all(),
+            'seo' => [
+                'title' => $product->name.' - '.config('app.name', 'Commerce Marketplace'),
+                'description' => Str::limit(strip_tags($product->description ?? $product->name), 155),
+                'type' => 'product',
+                'image' => $imageUrl,
+                'jsonLd' => $jsonLd,
+            ],
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function serializeProduct(Product $product): array
+    {
+        return [
+            'id' => $product->id,
+            'name' => $product->name,
+            'slug' => $product->slug,
+            'description' => $product->description,
+            'price' => $product->price,
+            'price_dollars' => $product->price_in_dollars,
+            'formatted_price' => $product->formatted_price,
+            'stock' => $product->stock,
+            'image' => $product->image,
+            'image_url' => $product->image ? '/storage/'.ltrim($product->image, '/') : null,
+            'user_id' => $product->user_id,
+            'categories' => $product->relationLoaded('categories')
+                ? $product->categories->map(fn (Category $c): array => [
+                    'id' => $c->id,
+                    'name' => $c->name,
+                    'slug' => $c->slug,
+                ])->values()->all()
+                : [],
+        ];
     }
 }

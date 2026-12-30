@@ -16,7 +16,7 @@
     <link rel="alternate icon" href="{{ asset('favicon.ico') }}">
     <title>@yield('code') @yield('title') - {{ config('app.name', 'Commerce Marketplace') }}</title>
     @if(file_exists(public_path('build/manifest.json')))
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite(['resources/css/app.css'])
     @else
         <style>
             :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }

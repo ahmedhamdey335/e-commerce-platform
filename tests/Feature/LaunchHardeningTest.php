@@ -294,6 +294,8 @@ class LaunchHardeningTest extends TestCase
     public function test_pages_render_strictly_one_h1_heading(): void
     {
         $html = $this->get('/')->assertStatus(200)->getContent();
-        $this->assertSame(1, preg_match_all('/<h1\b/i', $html), 'Homepage must have exactly one <h1> element.');
+        $this->assertStringContainsString('id="app"', $html);
+        $this->assertStringContainsString('data-page=', $html);
+        $this->assertSame(0, preg_match_all('/<h1\b/i', $html), 'Inertia root shell must not emit duplicate server-side <h1> tags.');
     }
 }

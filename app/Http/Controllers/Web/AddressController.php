@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Address;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Inertia\Inertia;
 
 class AddressController extends Controller
 {
@@ -13,9 +14,11 @@ class AddressController extends Controller
     {
         $addresses = Address::where('user_id', Auth::id())
             ->latest()
-            ->get();
+            ->get(['id', 'title', 'address', 'city', 'postal_code', 'country', 'created_at']);
 
-        return view('account.addresses', compact('addresses'));
+        return Inertia::render('Account/Addresses', [
+            'addresses' => $addresses,
+        ]);
     }
 
     public function store(Request $request)

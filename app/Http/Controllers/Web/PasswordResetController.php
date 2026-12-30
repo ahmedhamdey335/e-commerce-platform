@@ -11,16 +11,17 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class PasswordResetController extends Controller
 {
     /**
      * Show the forgot password request form.
      */
-    public function requestView(): View
+    public function requestView(): Response
     {
-        return view('auth.forgot-password');
+        return Inertia::render('Auth/ForgotPassword');
     }
 
     /**
@@ -56,11 +57,11 @@ class PasswordResetController extends Controller
     /**
      * Show the password reset form for the given token.
      */
-    public function resetView(Request $request, string $token): View
+    public function resetView(Request $request, string $token): Response
     {
         $rawEmail = $request->query('email', '');
 
-        return view('auth.reset-password', [
+        return Inertia::render('Auth/ResetPassword', [
             'token' => $token,
             'email' => is_string($rawEmail) ? Str::lower(trim($rawEmail)) : '',
         ]);

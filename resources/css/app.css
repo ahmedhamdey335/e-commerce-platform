@@ -4,6 +4,7 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../js/**/*.{ts,tsx}';
 
 /*
  * Tailwind v4 dark variant synchronized with <meta name="color-scheme">:

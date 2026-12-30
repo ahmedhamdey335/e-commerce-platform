@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Web\ProductController as WebProductController;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Category;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Inertia;
 
 class ProductController extends Controller
 {
@@ -20,36 +22,61 @@ class ProductController extends Controller
     {
         $query = Product::with(['categories', 'seller'])->orderByDesc('created_at');
 
-        if ($request->filled('search')) {
-            $term = '%'.trim((string) $request->input('search')).'%';
+        $rawSearch = $request->input('search', '');
+        $search = is_scalar($rawSearch) ? trim((string) $rawSearch) : '';
+        if ($search !== '') {
+            $term = '%'.$search.'%';
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'like', $term)
                     ->orWhere('description', 'like', $term);
             });
         }
 
-        if ($request->filled('category')) {
-            $categoryId = (int) $request->input('category');
+        $rawCategory = $request->input('category', '');
+        $category = (is_scalar($rawCategory) && ctype_digit((string) $rawCategory)) ? (string) $rawCategory : '';
+        if ($category !== '') {
+            $categoryId = (int) $category;
             $query->whereHas('categories', fn ($q) => $q->where('categories.id', $categoryId));
         }
 
-        if ($request->filled('seller')) {
-            $query->where('user_id', (int) $request->input('seller'));
+        $rawSeller = $request->input('seller', '');
+        $seller = (is_scalar($rawSeller) && ctype_digit((string) $rawSeller)) ? (string) $rawSeller : '';
+        if ($seller !== '') {
+            $query->where('user_id', (int) $seller);
         }
 
-        $products = $query->paginate(12)->withQueryString();
+        $products = $query->paginate(12)->withQueryString()
+            ->through(fn (Product $p): array => [
+                ...WebProductController::serializeProduct($p),
+                'seller' => $p->seller ? [
+                    'id' => $p->seller->id,
+                    'name' => $p->seller->name,
+                    'email' => $p->seller->email,
+                    'role' => $p->seller->role,
+                ] : null,
+            ]);
+
         $categories = Category::orderBy('name')->get(['id', 'name']);
         $sellers = User::whereIn('role', ['seller', 'admin'])->orderBy('name')->get(['id', 'name', 'role']);
 
-        return view('admin.products', compact('products', 'categories', 'sellers'));
+        return Inertia::render('Admin/Products/Index', [
+            'products' => $products,
+            'categories' => $categories,
+            'sellers' => $sellers,
+            'filters' => [
+                'search' => $search,
+                'category' => $category,
+                'seller' => $seller,
+            ],
+        ]);
     }
 
     public function create()
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get(['id', 'name', 'slug']);
         $sellers = User::whereIn('role', ['seller', 'admin'])->orderBy('name')->get(['id', 'name', 'role']);
 
-        return view('admin.product-form', [
+        return Inertia::render('Admin/Products/Form', [
             'product' => null,
             'categories' => $categories,
             'sellers' => $sellers,
@@ -78,10 +105,17 @@ class ProductController extends Controller
     public function edit(Product $product)
     {
         $product->load('categories');
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::orderBy('name')->get(['id', 'name', 'slug']);
         $sellers = User::whereIn('role', ['seller', 'admin'])->orderBy('name')->get(['id', 'name', 'role']);
 
-        return view('admin.product-form', compact('product', 'categories', 'sellers'));
+        return Inertia::render('Admin/Products/Form', [
+            'product' => [
+                ...WebProductController::serializeProduct($product),
+                'category_ids' => $product->categories->pluck('id')->all(),
+            ],
+            'categories' => $categories,
+            'sellers' => $sellers,
+        ]);
     }
 
     public function update(UpdateProductRequest $request, Product $product)

@@ -7,6 +7,7 @@ use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 use App\Models\Category;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 
 class CategoryController extends Controller
 {
@@ -14,8 +15,10 @@ class CategoryController extends Controller
     {
         $query = Category::withCount('products')->orderBy('name');
 
-        if ($request->filled('search')) {
-            $term = '%'.trim((string) $request->input('search')).'%';
+        $rawSearch = $request->input('search', '');
+        $search = is_scalar($rawSearch) ? trim((string) $rawSearch) : '';
+        if ($search !== '') {
+            $term = '%'.$search.'%';
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'like', $term)
                     ->orWhere('description', 'like', $term);
@@ -24,7 +27,10 @@ class CategoryController extends Controller
 
         $categories = $query->paginate(12)->withQueryString();
 
-        return view('admin.categories', compact('categories'));
+        return Inertia::render('Admin/Categories/Index', [
+            'categories' => $categories,
+            'search' => $search,
+        ]);
     }
 
     public function store(StoreCategoryRequest $request)
@@ -40,7 +46,9 @@ class CategoryController extends Controller
 
     public function edit(Category $category)
     {
-        return view('admin.category-edit', compact('category'));
+        return Inertia::render('Admin/Categories/Edit', [
+            'category' => $category,
+        ]);
     }
 
     public function update(UpdateCategoryRequest $request, Category $category)

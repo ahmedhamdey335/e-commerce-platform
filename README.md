@@ -8,9 +8,9 @@
 
 A production-structured multi-vendor platform engineered for online marketplaces and growing stores that need strict **Customer / Seller / Admin** permission isolation, reliable **stock-locked checkout**, real-time low-stock visibility, and a clean API (`docs/API_ENDPOINTS.md` + Postman collection) ready to power web storefronts, mobile apps, or external ERP/shipping integrations.
 
-Built with **Laravel 12**, **Tailwind CSS v4**, **Sanctum**, **MySQL 8.0**, **Redis 7**, and **Docker**. It serves **3 user roles** (Customer, Seller, Admin) across both a responsive web storefront/dashboards and a Sanctum-authenticated JSON REST API.
+Built with **Laravel 12**, **Inertia.js v2**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Sanctum**, **MySQL 8.0**, **Redis 7**, and **Docker**. It serves **3 user roles** (Customer, Seller, Admin) across a modern Inertia/React storefront & role dashboards plus a Sanctum-authenticated JSON REST API.
 
-> **Roadmap:** Migrating the Blade UI incrementally to **Inertia.js v2 + React 19 + TypeScript + Tailwind v4** (Modern Monolith). See [docs/INERTIA_MIGRATION_ROADMAP.md](docs/INERTIA_MIGRATION_ROADMAP.md).
+> **Architecture:** Modern Monolith (**Path A — Inertia.js v2 + React 19 + TypeScript + Tailwind v4**) with shared domain logic in `app/Services/` (`CheckoutService`, `OrderStatusService`, `OrderCancellationService`, `ProductCatalogService`, `SellerAnalyticsService`, `AdminAnalyticsService`). See [docs/INERTIA_MIGRATION_ROADMAP.md](docs/INERTIA_MIGRATION_ROADMAP.md).
 
 ## User Roles & Capabilities
 
@@ -62,20 +62,15 @@ docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan storage:link
 ```
 
-## Running Tests
+## Running Tests & Checks
 
 ```bash
+# Backend (PHPUnit + Pint)
 php artisan test
-```
+./vendor/bin/pint --test app/ database/ routes/ tests/
 
-Or via Docker:
-
-```bash
-docker run --rm --entrypoint "" -v "$(pwd):/var/www/html" ecommerce-platform-app php artisan test
-```
-
-## Building Frontend Assets
-
-```bash
-npm ci && npm run build
+# Frontend (TypeScript + Vitest + Vite production build)
+npm run typecheck
+npm test
+npm run build
 ```

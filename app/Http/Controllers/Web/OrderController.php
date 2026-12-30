@@ -4,11 +4,10 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\Product;
-use App\Services\CatalogCache;
+use App\Services\OrderCancellationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
 
 class OrderController extends Controller
 {
@@ -21,7 +20,8 @@ class OrderController extends Controller
             ->where('user_id', Auth::id())
             ->orderByDesc('created_at');
 
-        $filter = $request->input('status', 'all');
+        $rawFilter = $request->input('status', 'all');
+        $filter = is_scalar($rawFilter) ? (string) $rawFilter : 'all';
         if ($filter === 'active') {
             $query->whereIn('status', ['pending', 'processing', 'shipped']);
         } elseif (in_array($filter, Order::STATUSES, true)) {
@@ -30,7 +30,10 @@ class OrderController extends Controller
 
         $orders = $query->paginate(10)->withQueryString();
 
-        return view('orders.index', compact('orders', 'filter'));
+        return Inertia::render('Orders/Index', [
+            'orders' => $orders,
+            'filter' => $filter,
+        ]);
     }
 
     /**
@@ -42,13 +45,15 @@ class OrderController extends Controller
             ->where('user_id', Auth::id())
             ->findOrFail($id);
 
-        return view('orders.show', compact('order'));
+        return Inertia::render('Orders/Show', [
+            'order' => $order,
+        ]);
     }
 
     /**
      * Allow a customer to cancel their own pending order and restore inventory.
      */
-    public function cancel($id)
+    public function cancel($id, OrderCancellationService $cancellationService)
     {
         $order = Order::with('items')
             ->where('user_id', Auth::id())
@@ -58,36 +63,12 @@ class OrderController extends Controller
             return back()->with('error', 'Only pending orders can be cancelled.');
         }
 
-        $cancelled = DB::transaction(function () use ($order) {
-            $lockedOrder = Order::with('items')->where('id', $order->id)->lockForUpdate()->firstOrFail();
-            if ($lockedOrder->status !== 'pending') {
-                return false;
-            }
-
-            $productIds = $lockedOrder->items->pluck('product_id')->unique()->sort()->values();
-            $lockedProducts = Product::whereIn('id', $productIds)
-                ->orderBy('id')
-                ->lockForUpdate()
-                ->get()
-                ->keyBy('id');
-
-            foreach ($lockedOrder->items as $item) {
-                if ($product = $lockedProducts->get($item->product_id)) {
-                    $product->increment('stock', $item->quantity);
-                }
-            }
-
-            $lockedOrder->update(['status' => 'cancelled']);
-
-            return true;
-        });
+        $cancelled = $cancellationService->cancelPendingOrder($order);
 
         if (! $cancelled) {
             return redirect()->route('orders.show', $order->id)
                 ->with('error', 'Only pending orders can be cancelled.');
         }
-
-        CatalogCache::flushProducts();
 
         return redirect()->route('orders.show', $order->id)
             ->with('success', 'Order #'.$order->id.' has been cancelled and stock restored.');
